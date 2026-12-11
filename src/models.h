@@ -125,12 +125,15 @@ public:
         double free = 0;
         bool vram = false;
         QHash<QString, double> held;
+        // The system RAM reading when the library's meter shows VRAM.
+        double ramTotal = 0;
+        double ramFree = 0;
     };
     static Memory parseMeminfo(const QByteArray &meminfo);
     // Output of `nvidia-smi --query-gpu=memory.total,memory.free --format=csv,noheader,nounits`.
     static Memory parseNvidiaSmi(const QByteArray &output);
     // The running models of every kind, holding memory, biggest first.
-    static QVariantList holdersFrom(const QJsonObject &status, const QJsonArray &list, const Memory &memory);
+    static QVariantList holdersFrom(const QJsonObject &status, const QJsonArray &list, const Memory &memory, bool vram);
     // Which of the holders to stop so `needs` GiB fit: one that frees enough
     // on its own, the smallest such, or else the biggest until enough is
     // free. `shortBy` is what's still missing once all of them are stopped.

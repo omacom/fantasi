@@ -625,6 +625,46 @@ private slots:
         QCOMPARE(big["shortBy"], QVariant(1.0));
     }
 
+    void makingRoomForACudaModelAccountsForBothMemoryPools() {
+        const auto status = json(q("{'models': {"
+            "'cuda': {'kind': 'image', 'unit': 'inactive', 'memory_kind': 'vram', 'ram_gib': 4, 'fits': false, 'fit_reason': 'Not enough memory'},"
+            "'shared': {'unit': 'active', 'memory_kind': 'ram'},"
+            "'other': {'unit': 'active'}}}"));
+        auto recipes = jsonArray(q("[{'id': 'cuda', 'memory_gib': 6},"
+            "{'id': 'shared', 'memory_gib': 8}, {'id': 'other', 'memory_gib': 3}]"));
+        Models::Memory memory{12, 8, true, {}, 16, 2};
+        const auto check = [&](const QStringList &expected, double poolShortBy, double ramShortBy) {
+            QStringList order;
+            const auto row = Models::libraryFrom(status, recipes, memory, {}, &order)["cuda"].toMap();
+            QVERIFY(!row["fits"].toBool());
+            QStringList ids;
+            for (const auto &holder : row["room"].toList())
+                ids << holder.toMap()["id"].toString();
+            QCOMPARE(ids, expected);
+            QCOMPARE(row["shortBy"].toDouble(), poolShortBy + ramShortBy);
+            QCOMPARE(row["poolShortBy"].toDouble(), poolShortBy);
+            QCOMPARE(row["ramShortBy"].toDouble(), ramShortBy);
+        };
+
+        check({"shared"}, 0, 0);
+        memory.free = 3;
+        check({"other", "shared"}, 0, 0);
+        memory.held.insert("shared", 1);
+        check({"other", "shared"}, 0, 1);
+        memory.ramFree = 4;
+        check({"other"}, 0, 0);
+        memory.held.insert("other", 0);
+        check({}, 3, 0);
+
+        // A combined 4 GiB footprint bounds VRAM even when RAM sets the peak.
+        recipes[0] = QJsonObject{{"id", "cuda"}, {"memory_gib", 4}};
+        memory.ramFree = 3;
+        memory.free = 4;
+        check({"shared"}, 0, 0);
+        memory.free = 2;
+        check({}, 0, 0);
+    }
+
     void startingAModelStopsWhatsInItsWayFirst() {
         QTemporaryDir dir;
         const QString state = dir.path() + "/state";
@@ -671,8 +711,9 @@ private slots:
     void discreteGpuReportsFreeVramInsteadOfRam() {
         const Models::Memory parsed = Models::parseNvidiaSmi("24463, 24043\n");
         QVERIFY(parsed.vram);
-        QCOMPARE(parsed.total, 23.9);
-        QCOMPARE(parsed.free, 23.5);
+        QCOMPARE(parsed.total, 23.88);
+        QCOMPARE(parsed.free, 23.47);
+        QCOMPARE(Models::parseNvidiaSmi("8192, 8188\n").free, 7.99);
         // Multiple cards without an engine-selected device are left to status.json.
         QCOMPARE(Models::parseNvidiaSmi("8151, 4096\n24463, 24043\n").total, 0.0);
 
@@ -702,7 +743,7 @@ private slots:
         // When Inkling stops and VRAM frees up, free VRAM updates live.
         write(fakeSmi, "#!/bin/sh\necho '24463, 24043'\n");
         models.readMemory();
-        QTRY_COMPARE(models.memoryFree(), 23.5);
+        QTRY_COMPARE(models.memoryFree(), 23.47);
         QVERIFY(models.library().value("ace").toMap().value("fits").toBool());
         QSettings().remove("model");
     }
@@ -1448,15 +1489,24 @@ private slots:
         Theme theme(dir.path());
         const QString state = dir.path() + "/state";
         QDir().mkpath(state);
-        write(state + "/status.json", q("{'models': {"
+        write(state + "/status.json", q("{'vram_total_gib': 8, 'vram_free_gib': 4, 'models': {"
                                         "'z': {'kind': 'image', 'name': 'Z-Image Turbo', 'unit': 'active', 'endpoint': 'http://127.0.0.1:1/v1'},"
                                         "'k': {'kind': 'image', 'name': 'Klein', 'unit': 'inactive'}}}"));
-        write(state + "/list.json", q("[ {'id': 'k', 'kind': 'image', 'name': 'Klein', 'available': true, 'download_gib': 8}]"));
+        write(state + "/list.json", q("[ {'id': 'k', 'kind': 'image', 'name': 'Klein', 'available': true, 'download_gib': 8},"
+                                      "{'id': 'turbo', 'kind': 'image', 'name': 'Turbo', 'available': true, 'runtime': 'sdcpp', 'memory_kind': 'ram', 'memory_gib': 15},"
+                                      "{'id': 'ace', 'kind': 'music', 'name': 'ACE', 'available': true, 'runtime': 'acestep', 'memory_kind': 'ram', 'memory_gib': 8},"
+                                      "{'id': 'cuda', 'kind': 'music', 'name': 'CUDA', 'available': true, 'memory_kind': 'vram', 'memory_gib': 6, 'ram_gib': 4},"
+                                      "{'id': 'offload', 'kind': 'music', 'name': 'Offload', 'available': true, 'memory_kind': 'vram', 'memory_gib': 14, 'ram_gib': 14},"
+                                      "{'id': 'limit', 'kind': 'music', 'name': 'Limit', 'available': false, 'reason': 'needs 8 GiB GPU-addressable memory, this GPU has 8.0'},"
+                                      "{'id': 'h3', 'kind': 'video', 'name': 'MiniMax H3', 'available': false, 'reason': 'needs 25 GiB RAM plus 8 GiB for the desktop, this machine has 31.1'}]"));
+        write(dir.path() + "/meminfo", "MemTotal: 32505856 kB\nMemAvailable: 12582912 kB\n");
         write(state + "/key", "secret\n");
         const QString command = dir.path() + "/engine";
         write(command, "#!/bin/bash\necho \"$@\" >> '" + dir.path().toUtf8() + "/asked'\n");
         QFile::setPermissions(command, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
         Backend backend({state, state + "/key", command, dir.path() + "/out", "/bin/true", {}});
+        backend.models()->setMeminfoPath(dir.path() + "/meminfo");
+        backend.models()->setVramCommand({});
 
         QQmlApplicationEngine engine;
         QStringList warnings;
@@ -1485,6 +1535,20 @@ private slots:
         auto *panel = qvariant_cast<QQuickItem *>(library->property("contentItem"));
         auto *klein = item(panel, "row-k");
         QVERIFY(klein && item(panel, "row-z"));
+        const auto detail = [&](const char *id) {
+            auto *row = item(panel, id);
+            auto *label = row ? item(row, "detail") : nullptr;
+            return label ? label->property("text").toString() : QString();
+        };
+        QCOMPARE(detail("row-turbo"), QString("Requires 15 GiB of shared system RAM. Only 12 GiB available now."));
+        QCOMPARE(detail("row-ace"), QString("Requires 8 GiB of shared system RAM. 12 GiB available now."));
+        QCOMPARE(detail("row-cuda"), QString("Requires 6 GiB of GPU memory (VRAM) and 4 GiB of system RAM. Only 4 GiB of GPU memory available now."));
+        QCOMPARE(detail("row-offload"), QString("Uses GPU memory (VRAM) and requires 14 GiB of system RAM. Only 12 GiB of system RAM available now."));
+        QCOMPARE(detail("row-limit"), QString("Requires 8 GiB of GPU memory (VRAM). This GPU has less than 8 GiB available in total."));
+        QCOMPARE(detail("row-h3"), QString("Requires 33 GiB total system RAM (25 GiB for the model + 8 GiB reserved for the system). This machine has 31.1 GiB."));
+        QVERIFY(backend.models()->library().value("ace").toMap().value("fits").toBool());
+        QVERIFY(!backend.models()->library().value("offload").toMap().value("fits").toBool());
+        QVERIFY(!backend.models()->library().value("cuda").toMap().value("fits").toBool());
 
         // Removing asks first.
         click(item(klein, "remove"));

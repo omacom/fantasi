@@ -44,6 +44,11 @@ Popup {
     function gb(value) {
         return Number(value).toLocaleString(language, 'f', value > 0 && value < 0.95 ? 1 : 0)
     }
+    function gib(value) {
+        const hundredths = Math.round(value * 100)
+        const decimals = hundredths % 100 === 0 ? 0 : hundredths % 10 === 0 ? 1 : 2
+        return (hundredths / 100).toLocaleString(language, 'f', decimals)
+    }
     function size(bytes) {
         return language.formattedDataSize(bytes, 1, Locale.DataSizeTraditionalFormat)
     }
@@ -55,20 +60,54 @@ Popup {
         const all = list.map(holder => holder.name)
         return all.length < 2 ? all.join("") : qsTr("%1 and %2").arg(all.slice(0, -1).join(", ")).arg(all[all.length - 1])
     }
-    // Who holds the memory a model needs: "Qwen3.8 27B is using 40 GB".
+    // Who holds the memory a model needs.
     function holding(room) {
         const gib = room.reduce((sum, holder) => sum + holder.gib, 0)
         return (room.length === 1 ? qsTr("%1 is using %2 GB") : qsTr("%1 are using %2 GB")).arg(names(room)).arg(gb(gib))
     }
     function needLine(row) {
-        return (models.memoryIsVram ? qsTr("Needs %1 GB VRAM (%2 GB is free)") : qsTr("Needs %1 GB RAM (%2 GB is free)"))
-            .arg(gb(row.needs)).arg(gb(Math.floor(models.memoryFree)))
+        if (!(row.needs > 0) && !(row.ramNeeds > 0))
+            return ""
+        let text
+        if (row.memoryKind === "vram") {
+            if (!(row.needs > 0))
+                text = qsTr("Uses GPU memory (VRAM) and requires %1 GiB of system RAM.").arg(gib(row.ramNeeds))
+            else if (row.ramNeeds > 0)
+                text = qsTr("Requires %1 GiB of GPU memory (VRAM) and %2 GiB of system RAM.")
+                    .arg(gib(row.needs)).arg(gib(row.ramNeeds))
+            else
+                text = qsTr("Requires %1 GiB of GPU memory (VRAM).").arg(gib(row.needs))
+            if (row.memoryCapacity > 0 && row.memoryFree < row.needs)
+                text += " " + qsTr("Only %1 GiB of GPU memory available now.").arg(gib(row.memoryFree))
+            if (row.ramShort)
+                text += " " + qsTr("Only %1 GiB of system RAM available now.").arg(gib(row.ramFree))
+            return text
+        }
+        text = (row.memoryKind === "shared" ? qsTr("Requires %1 GiB of shared system RAM.") : qsTr("Requires %1 GiB of system RAM."))
+            .arg(gib(row.needs))
+        if (row.memoryCapacity > 0)
+            text += " " + (row.memoryFree < row.needs ? qsTr("Only %1 GiB available now.") : qsTr("%1 GiB available now."))
+                .arg(gib(row.memoryFree))
+        return text
     }
     // The engine's reason a model isn't for this machine, said plainly.
     function why(reason) {
-        const needs = /needs ([\d.]+) GiB.*has ([\d.]+)/.exec(reason)
-        if (needs)
-            return qsTr("Needs %1 GB of memory, and this machine has %2 GB").arg(gb(Number(needs[1]))).arg(gb(Number(needs[2])))
+        const ram = /^needs (\d+(?:\.\d+)?) GiB (?:host )?RAM plus (\d+(?:\.\d+)?) GiB for the desktop, this machine has (\d+(?:\.\d+)?)(?: GiB)?\.?$/.exec(reason)
+        if (ram) {
+            const model = Number(ram[1])
+            const reserve = Number(ram[2])
+            return qsTr("Requires %1 GiB total system RAM (%2 GiB for the model + %3 GiB reserved for the system). This machine has %4 GiB.")
+                .arg(gib(model + reserve)).arg(gib(model)).arg(gib(reserve)).arg(gib(Number(ram[3])))
+        }
+        const gpu = /^needs (\d+(?:\.\d+)?) GiB (?:GPU-addressable memory|VRAM), this GPU has (\d+(?:\.\d+)?)(?: GiB)?\.?$/.exec(reason)
+        if (gpu) {
+            const required = Number(gpu[1])
+            const capacity = Number(gpu[2])
+            // The engine rounds capacity in this message. A failing check can read 8 versus 8.
+            if (capacity >= required)
+                return qsTr("Requires %1 GiB of GPU memory (VRAM). This GPU has less than %1 GiB available in total.").arg(gib(required))
+            return qsTr("Requires %1 GiB of GPU memory (VRAM). This GPU has %2 GiB total.").arg(gib(required)).arg(gib(capacity))
+        }
         if (reason.indexOf("can't run on") >= 0)
             return qsTr("Not made for this machine's graphics yet")
         return reason
@@ -82,7 +121,12 @@ Popup {
     // What a row says under its name.
     function detail(row) {
         switch (row.state) {
-        case "running": return row.held > 0 ? (models.memoryIsVram ? qsTr("Using %1 GB VRAM") : qsTr("Using %1 GB RAM")).arg(gb(row.held)) : qsTr("Running")
+        case "running":
+            if (!(row.held > 0))
+                return qsTr("Running")
+            return (row.memoryKind === "vram" ? qsTr("Using %1 GiB of GPU memory (VRAM)")
+                  : row.memoryKind === "shared" ? qsTr("Using %1 GiB of shared system RAM")
+                  : qsTr("Using %1 GiB of system RAM")).arg(gib(row.held))
         case "starting": return qsTr("Starting…")
         case "stopping": return qsTr("Stopping…")
         case "removing": return qsTr("Removing…")
@@ -95,18 +139,22 @@ Popup {
             if (row.phase === "waiting")
                 return qsTr("Next, once the one before it is in")
             return row.state === "updating" ? qsTr("Updating…") : qsTr("Getting ready…")
-        default: return row.needs > 0 && models.memoryTotal > 0 ? needLine(row) : ""
+        default: return needLine(row)
         }
     }
     // What's in the way of a stopped model, when it doesn't fit now.
     function note(row) {
-        if (["stopped", "offer"].indexOf(row.state) < 0 || row.fits)
+        if (["stopped", "offer"].indexOf(row.state) < 0 || row.fits
+                || (row.memoryCapacity > 0 && row.needs > row.memoryCapacity))
             return ""
         const parts = []
         if (row.room.length > 0)
-            parts.push(holding(row.room))
-        if (row.shortBy > 0)
-            parts.push(qsTr("Close other apps to free %1 GB more").arg(gb(row.shortBy)))
+            parts.push(row.ramShort ? qsTr("Memory held by %1").arg(names(row.room)) : holding(row.room))
+        if (row.poolShortBy > 0)
+            parts.push(row.ramShort ? qsTr("Free %1 GiB more GPU memory").arg(gib(row.poolShortBy))
+                                    : qsTr("Close other apps to free %1 GB more").arg(gb(row.poolShortBy)))
+        if (row.ramShortBy > 0)
+            parts.push(qsTr("Free %1 GiB more system RAM").arg(gib(row.ramShortBy)))
         return parts.join(". ")
     }
 

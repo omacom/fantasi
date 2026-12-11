@@ -287,9 +287,9 @@ Models::Memory Models::parseMeminfo(const QByteArray &meminfo) {
         return memory;
     memory.total = fields.value("MemTotal") / kibPerGib;
     memory.free = std::min(memory.total, (fields.value("MemAvailable") + fields.value("GPUReclaim")) / kibPerGib);
-    // Tenths are all anyone reads, and all a change needs redrawing for.
-    memory.total = std::round(memory.total * 10) / 10;
-    memory.free = std::round(memory.free * 10) / 10;
+    // Keep availability just below a threshold from rounding up to it.
+    memory.total = std::floor(memory.total * 100) / 100;
+    memory.free = std::floor(memory.free * 100) / 100;
     return memory;
 }
 
@@ -308,8 +308,8 @@ Models::Memory Models::parseNvidiaSmi(const QByteArray &output) {
         if (!okTotal || !okFree || totalMib <= 0 || freeMib < 0)
             continue;
         Memory card;
-        card.total = std::round((totalMib / 1024.0) * 10) / 10;
-        card.free = std::round(std::min(card.total, freeMib / 1024.0) * 10) / 10;
+        card.total = std::floor(totalMib * 100 / 1024.0) / 100;
+        card.free = std::floor(std::min(totalMib, freeMib) * 100 / 1024.0) / 100;
         card.vram = true;
         cards << card;
     }
@@ -335,9 +335,13 @@ QJsonObject recipeOf(const QJsonArray &list, const QString &id) {
     return {};
 }
 
+QString memoryPool(const QJsonObject &model, const QJsonObject &recipe, bool vram) {
+    return model.value("memory_kind").toString(recipe.value("memory_kind").toString(vram ? "vram" : "ram"));
+}
+
 } // namespace
 
-QVariantList Models::holdersFrom(const QJsonObject &status, const QJsonArray &list, const Memory &memory) {
+QVariantList Models::holdersFrom(const QJsonObject &status, const QJsonArray &list, const Memory &memory, bool vram) {
     const QJsonObject models = status.value("models").toObject();
     QVariantList holders;
     for (auto it = models.begin(); it != models.end(); ++it) {
@@ -346,11 +350,11 @@ QVariantList Models::holdersFrom(const QJsonObject &status, const QJsonArray &li
         if (unit != "active" && unit != "activating")
             continue;
         const QJsonObject recipe = recipeOf(list, it.key());
-        const QString pool = row.value("memory_kind").toString(recipe.value("memory_kind").toString());
-        if (memory.vram && pool == "ram")
+        const QString pool = memoryPool(row, recipe, memory.vram);
+        if (vram != (pool == "vram"))
             continue;
         // What it holds now, measured; else what it took to load.
-        const double gib = memory.held.contains(it.key()) ? memory.held.value(it.key()) : needsOf(row, recipe, memory.vram);
+        const double gib = memory.held.contains(it.key()) ? memory.held.value(it.key()) : needsOf(row, recipe, vram);
         holders << QVariantMap{{"id", it.key()}, {"name", row.value("name").toString(it.key())},
                                {"kind", row.value("kind").toString("text")}, {"gib", gib}};
     }
@@ -390,7 +394,10 @@ QVariantList Models::roomFor(double needs, double free, const QVariantList &hold
 QVariantMap Models::libraryFrom(const QJsonObject &status, const QJsonArray &list, const Memory &memory,
                                 const QString &inUse, QStringList *order) {
     const QJsonObject models = status.value("models").toObject();
-    const QVariantList holders = holdersFrom(status, list, memory);
+    const QVariantList holders = holdersFrom(status, list, memory, memory.vram);
+    const QVariantList ramHolders = memory.vram && memory.ramTotal > 0
+        ? holdersFrom(status, list, memory, false)
+        : QVariantList();
     constexpr double gib = 1024.0 * 1024 * 1024;
     QList<QVariantMap> rows;
     QSet<QString> offered;
@@ -419,15 +426,42 @@ QVariantMap Models::libraryFrom(const QJsonObject &status, const QJsonArray &lis
             state = "running";
         else
             state = "stopped";
-        const double needs = needsOf(model, recipe, memory.vram);
-        // The engine decides whether a stopped model fits as it last started
-        // or stopped one; what's free now says the same, more recently.
-        const bool fits = needs > 0 && memory.total > 0 ? needs <= memory.free : model.value("fits").toBool(true);
+        const QString pool = memoryPool(model, recipe, memory.vram);
+        const bool vram = pool == "vram";
+        const bool meterMatches = vram == memory.vram;
+        const double total = meterMatches ? memory.total : vram ? 0 : memory.ramTotal;
+        const double free = meterMatches ? memory.free : vram ? 0 : memory.ramFree;
+        const double ramNeeds = vram ? model.value("ram_gib").toDouble(recipe.value("ram_gib").toDouble()) : 0;
+        const double footprint = needsOf(model, recipe, vram);
+        // The catalog reports the larger of RAM and VRAM. If that is the
+        // RAM requirement, the exact VRAM requirement isn't in the list.
+        const double needs = ramNeeds > 0 && footprint <= ramNeeds ? 0 : footprint;
+        const QString runtime = model.value("runtime").toString(recipe.value("runtime").toString());
+        // These media runtimes use a GPU even on a machine with unified memory.
+        const bool shared = !vram && (runtime == "sdcpp" || runtime.startsWith("sdcpp-")
+                                    || runtime == "acestep" || runtime.startsWith("acestep-")
+                                    || runtime == "stable-audio-3-vulkan" || runtime == "stable-audio-3-cuda");
+        const bool ramShort = ramNeeds > 0 && memory.ramTotal > 0 && ramNeeds > memory.ramFree;
+        // When the matching memory reading is unavailable, use the engine's
+        // last fit check for the installed model.
+        const bool fits = !ramShort && (needs > 0 && total > 0 ? needs <= free : model.value("fits").toBool(true));
+        const QVariantList &poolHolders = meterMatches ? holders : ramHolders;
         double shortBy = 0;
-        const QVariantList room = state == "running" || state == "starting" ? QVariantList()
-                                  : roomFor(needs, memory.free, holders, id, &shortBy);
-        double held = 0;
-        for (const QVariant &holder : holders)
+        QVariantList room;
+        double ramShortBy = 0;
+        if (state != "running" && state != "starting") {
+            if (total > 0)
+                room = roomFor(needs, free, poolHolders, id, &shortBy);
+            // Even when the exact VRAM need is unknown, the catalog's larger
+            // of RAM and VRAM is an upper bound on what the GPU must hold.
+            const double catalogPeak = recipe.value("memory_gib").toDouble();
+            const bool gpuFitsPeak = catalogPeak > 0 && catalogPeak <= free
+                && model.value("fit_reason").toString() == "Not enough memory";
+            if (ramShort && ((needs > 0 && total > 0) || gpuFitsPeak || model.value("fits").toBool(true)))
+                room += roomFor(ramNeeds, memory.ramFree, memory.vram ? ramHolders : holders, id, &ramShortBy);
+        }
+        double held = memory.held.value(id);
+        for (const QVariant &holder : poolHolders)
             if (holder.toMap().value("id").toString() == id)
                 held = holder.toMap().value("gib").toDouble();
         rows << QVariantMap{
@@ -436,7 +470,11 @@ QVariantMap Models::libraryFrom(const QJsonObject &status, const QJsonArray &lis
             {"vendor", model.value("vendor").toString(recipe.value("vendor").toString())},
             {"best", recipe.value("best").toBool()}, {"state", state}, {"inUse", id == inUse},
             {"error", error}, {"reason", recipe.value("reason").toString()},
-            {"needs", needs}, {"held", held}, {"fits", fits}, {"room", room}, {"shortBy", shortBy},
+            {"needs", needs}, {"held", held}, {"fits", fits}, {"room", room}, {"shortBy", shortBy + ramShortBy},
+            {"poolShortBy", shortBy}, {"ramShortBy", ramShortBy},
+            {"memoryKind", vram ? "vram" : shared ? "shared" : "ram"},
+            {"memoryFree", free}, {"memoryCapacity", total}, {"ramNeeds", ramNeeds},
+            {"ramShort", ramShort}, {"ramFree", memory.ramFree},
             {"downloadBytes", qint64(recipe.value("download_gib").toDouble() * gib)},
             {"update", !update.isEmpty() && !updating},
             {"updateBytes", update.value("download_bytes").toInteger()},
@@ -706,6 +744,10 @@ void Models::setWatching(bool watching) {
 }
 
 void Models::readMeminfo() {
+    QFile meminfo(m_meminfoPath);
+    const Memory read = parseMeminfo(meminfo.open(QIODevice::ReadOnly) ? meminfo.readAll() : QByteArray());
+    m_memory.ramTotal = read.total;
+    m_memory.ramFree = read.free;
     const double vramTotal = m_status.value("vram_total_gib").toDouble();
     if (vramTotal > 0) {
         m_memory.vram = true;
@@ -719,8 +761,6 @@ void Models::readMeminfo() {
         return;
     }
     m_memory.vram = false;
-    QFile meminfo(m_meminfoPath);
-    const Memory read = parseMeminfo(meminfo.open(QIODevice::ReadOnly) ? meminfo.readAll() : QByteArray());
     m_memory.total = read.total;
     m_memory.free = read.free;
 }
@@ -754,7 +794,7 @@ void Models::readMemory() {
 void Models::updateLibrary() {
     QStringList order;
     const QVariantMap library = libraryFrom(m_status, m_list, m_memory, m_found.id, &order);
-    const QVariantList holders = holdersFrom(m_status, m_list, m_memory);
+    const QVariantList holders = holdersFrom(m_status, m_list, m_memory, m_memory.vram);
     if (library != m_library || holders != m_holders || m_memory.total != m_shownTotal || m_memory.free != m_shownFree || m_memory.vram != m_shownVram) {
         m_library = library;
         m_holders = holders;
