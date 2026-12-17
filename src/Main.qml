@@ -20,6 +20,9 @@ ApplicationWindow {
     Material.accent: theme.accent
     Material.background: theme.background
     Material.foreground: theme.foreground
+    // Omarchy's font at its text size, followed live like the colors.
+    font.family: theme.fontFamily
+    font.pixelSize: theme.textSize
 
     readonly property bool rightToLeft: Qt.application.layoutDirection === Qt.RightToLeft
     readonly property var models: backend.models

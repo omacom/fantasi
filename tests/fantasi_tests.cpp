@@ -2,6 +2,8 @@
 #include <QBuffer>
 #include <QDir>
 #include <QFile>
+#include <QFontDatabase>
+#include <QFontInfo>
 #include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -1691,6 +1693,67 @@ private slots:
         QVERIFY(!theme.light());
         QCOMPARE(theme.radius(), 0);
         QCOMPARE(theme.inactiveBorder(), QColor(0x59, 0x59, 0x59, 0xaa));
+        QCOMPARE(theme.fontFamily(), QString("monospace"));
+        QCOMPARE(theme.textSize(), 12);
+    }
+
+    void themeFollowsTheSystemFont() {
+        // Any installed family other than the one monospace names will do.
+        const QString current = QFontInfo(QFont("monospace")).family();
+        QString family;
+        for (const QString &candidate : QFontDatabase::families()) {
+            if (candidate != current && QFontInfo(QFont(candidate)).family() == candidate) {
+                family = candidate;
+                break;
+            }
+        }
+        if (family.isEmpty())
+            QSKIP("no second font family installed");
+
+        // fontconfig reads XDG_CONFIG_HOME, which test mode makes Qt ignore.
+        QTemporaryDir dir, config;
+        const QByteArray previous = qgetenv("XDG_CONFIG_HOME");
+        qputenv("XDG_CONFIG_HOME", config.path().toUtf8());
+        QStandardPaths::setTestModeEnabled(false);
+        const auto restore = qScopeGuard([previous] {
+            QStandardPaths::setTestModeEnabled(true);
+            if (previous.isNull())
+                qunsetenv("XDG_CONFIG_HOME");
+            else
+                qputenv("XDG_CONFIG_HOME", previous);
+        });
+        Theme theme(dir.path());
+        QCOMPARE(theme.fontFamily(), QString("monospace"));
+
+        // As `omarchy font set` writes it. fontconfig may spell the family
+        // its own way, so compare what Qt makes of it.
+        QVERIFY(write(config.path() + "/fontconfig/fonts.conf",
+                      "<?xml version=\"1.0\"?>\n<!DOCTYPE fontconfig SYSTEM \"fonts.dtd\">\n<fontconfig>\n"
+                      "  <match target=\"pattern\">\n    <test name=\"family\" qual=\"any\"><string>monospace</string></test>\n"
+                      "    <edit name=\"family\" mode=\"prepend_first\" binding=\"strong\"><string>"
+                          + family.toUtf8() + "</string></edit>\n  </match>\n</fontconfig>\n"));
+        QTRY_VERIFY(theme.fontFamily() != "monospace");
+        QCOMPARE(QFontInfo(QFont(theme.fontFamily())).family(), family);
+        QCOMPARE(QGuiApplication::font().family(), theme.fontFamily());
+    }
+
+    void themeFollowsTheDesktopTextSize() {
+        // A directory of its own, so the parent the Theme watches is quiet.
+        QTemporaryDir temp;
+        const QString dir = temp.filePath("current");
+        QVERIFY(QDir(dir).mkpath("theme"));
+        QVERIFY(write(dir + "/theme/shell.toml", "[bar]\nbase-size = 99\n\n[font]\n# base-size = 20\nbase-size = 13\n"));
+        Theme theme(dir);
+        QCOMPARE(theme.textSize(), 13);
+        QCOMPARE(QGuiApplication::font().pixelSize(), 13);
+
+        QVERIFY(write(dir + "/shell.toml", "[font]\nbase-size = 16\n"));
+        QTRY_COMPARE(theme.textSize(), 16);
+        QCOMPARE(QGuiApplication::font().pixelSize(), 16);
+        QFile::remove(dir + "/shell.toml");
+        QTRY_COMPARE(theme.textSize(), 13);
+        QVERIFY(write(dir + "/theme/shell.toml", "[font]\nbase-size = 14\n"));
+        QTRY_COMPARE(theme.textSize(), 14);
     }
 
     void themeReadsThePalette() {
