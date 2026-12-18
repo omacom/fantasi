@@ -213,6 +213,8 @@ public:
     // (host/recipe), the one that host gave when pairing.
     QByteArray keyFor(const QString &id) const;
     QByteArray editKey() const { return keyFor(m_found.editId); }
+    // The LoRAs the model's recipe declares, as stable-diffusion.cpp takes them.
+    QJsonArray lorasFor(bool edit) const;
 
     Q_INVOKABLE void start();
     Q_INVOKABLE void install();

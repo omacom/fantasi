@@ -228,6 +228,8 @@ void Generator::generate(const QString &prompt, int width, int height, int steps
     // change while it runs.
     m_jobOrigin = jobOrigin.isEmpty() ? m_origin : jobOrigin;
     m_jobKey = jobOrigin.isEmpty() ? m_key : m_models->editKey();
+    if (const QJsonArray loras = m_models->lorasFor(!jobOrigin.isEmpty()); !loras.isEmpty())
+        body.insert("lora", loras);
     body.insert("prompt", prompt.trimmed());
     body.insert("width", width);
     body.insert("height", height);

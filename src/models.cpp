@@ -601,6 +601,27 @@ QByteArray Models::keyFor(const QString &id) const {
     return file.open(QIODevice::ReadOnly) ? file.readAll().trimmed() : QByteArray();
 }
 
+QJsonArray Models::lorasFor(bool edit) const {
+    const QString &id = edit ? m_found.editId : m_found.id;
+    if (id.isEmpty() || id.contains('/') || id.contains('\\'))
+        return {};
+    // Read from the model's manifest rather than /sdcpp/v1/capabilities: a LoRA
+    // beside the model's own weights makes the server list both, and the edit
+    // server is never asked for capabilities.
+    const QJsonDocument doc = readJson(m_directory + "/models/" + id + ".json");
+    const QJsonArray artifacts = doc.object().value("recipe").toObject().value("artifacts").toArray();
+    QJsonArray loras;
+    QSet<QString> seen;
+    for (const QJsonValue &artifact : artifacts) {
+        const QString name = QFileInfo(artifact.toObject().value("lora").toString()).fileName();
+        if (name.isEmpty() || name == "." || seen.contains(name))
+            continue;
+        seen.insert(name);
+        loras << QJsonObject{{"path", name}, {"multiplier", 1.0}};
+    }
+    return loras;
+}
+
 void Models::start() {
     if (m_found.state == "installed")
         run({"start", m_found.id});
