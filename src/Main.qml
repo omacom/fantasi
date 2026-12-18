@@ -133,11 +133,7 @@ ApplicationWindow {
     // What the model in use needs to start, and what's free for it.
     readonly property string memoryNeeds: {
         const row = models.library[models.modelId]
-        if (!row || !(row.needs > 0) || !(models.memoryTotal > 0))
-            return ""
-        const gb = value => Number(value).toLocaleString(Qt.locale(translator.language), 'f', 0)
-        return (models.memoryIsVram ? qsTr("Needs %1 GB VRAM (%2 GB is free)") : qsTr("Needs %1 GB RAM (%2 GB is free)"))
-            .arg(gb(row.needs)).arg(gb(Math.floor(models.memoryFree)))
+        return row ? library.needLine(row) : ""
     }
     readonly property string wakeText: models.state === "blocked"
         ? qsTr("Stop %1 and start %2").arg(models.blockers.join(", ")).arg(models.modelName)
@@ -556,6 +552,9 @@ ApplicationWindow {
                             anchors.top: wakeLabel.bottom
                             anchors.topMargin: 6
                             anchors.horizontalCenter: parent.horizontalCenter
+                            width: Math.min(implicitWidth, stage.width * 0.6)
+                            horizontalAlignment: Text.AlignHCenter
+                            wrapMode: Text.Wrap
                             visible: starting.offer && text !== ""
                             font.pixelSize: 12
                             color: win.muted
