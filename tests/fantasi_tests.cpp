@@ -1,11 +1,13 @@
 #include <QtEndian>
 #include <QBuffer>
+#include <QClipboard>
 #include <QDir>
 #include <QFile>
 #include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMimeData>
 #include <QQmlProperty>
 #include <QQmlContext>
 #include <QSettings>
@@ -1645,6 +1647,32 @@ private slots:
         backend.saveAs(QUrl::fromLocalFile(dir.filePath("made.png")).toString());
         QVERIFY(backend.error().startsWith("Couldn't save the image as"));
         QVERIFY(!QFileInfo::exists(dir.filePath("missing")));
+    }
+
+    void aPictureIsCopiedAsAPng() {
+        QTemporaryDir dir;
+        Backend backend({dir.path() + "/state", {}, "/bin/true", dir.path() + "/out", "/bin/true", {}}, new FakePicker);
+        const auto copied = [&](const QString &name) {
+            QGuiApplication::clipboard()->clear();
+            backend.copy(QUrl::fromLocalFile(dir.filePath(name)).toString());
+            return QGuiApplication::clipboard()->mimeData()->data("image/png");
+        };
+        // Fantasi's own image goes as it is, with its prompt.
+        QVERIFY(write(dir.filePath("made.png"), png()));
+        QCOMPARE(copied("made.png"), png());
+
+        // A JPEG put in the folder is listed too, and has to become one.
+        QImage photo(40, 30, QImage::Format_RGB32);
+        photo.fill(Qt::darkGreen);
+        QVERIFY(photo.save(dir.filePath("photo.jpg")));
+        QImage pasted;
+        QVERIFY(pasted.loadFromData(copied("photo.jpg"), "PNG"));
+        QCOMPARE(pasted.size(), photo.size());
+
+        // One that can't be read leaves the clipboard alone.
+        QVERIFY(write(dir.filePath("broken.jpg"), "not a picture"));
+        backend.copy(QUrl::fromLocalFile(dir.filePath("broken.jpg")).toString());
+        QVERIFY(QGuiApplication::clipboard()->mimeData()->hasFormat("image/png"));
     }
 
     void aPictureOfOnesOwnBecomesABaseTheModelWorksIn() {

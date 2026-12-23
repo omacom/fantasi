@@ -1,5 +1,6 @@
 #include "backend.h"
 
+#include <QBuffer>
 #include <QClipboard>
 #include <QFile>
 #include <QGuiApplication>
@@ -97,7 +98,20 @@ void Backend::copy(const QString &url) {
         data->setUrls({QUrl::fromLocalFile(file.fileName())});
         data->setData(song ? "audio/mpeg" : "video/webm", file.readAll());
     } else {
-        data->setData("image/png", file.readAll());
+        // A PNG goes byte for byte, prompt and all. Others in the folder become
+        // one, which is what programs paste.
+        QByteArray png = file.readAll();
+        if (!png.startsWith("\x89PNG")) {
+            QImageReader reader(file.fileName());
+            reader.setAutoTransform(true);
+            QBuffer buffer(&png);
+            buffer.open(QIODevice::WriteOnly | QIODevice::Truncate);
+            if (!reader.read().save(&buffer, "PNG")) {
+                delete data;
+                return;
+            }
+        }
+        data->setData("image/png", png);
     }
     QGuiApplication::clipboard()->setMimeData(data);
 }
