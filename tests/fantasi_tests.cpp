@@ -1670,9 +1670,10 @@ private slots:
         QCOMPARE(pasted.size(), photo.size());
 
         // One that can't be read leaves the clipboard alone.
+        const QByteArray before = copied("made.png");
         QVERIFY(write(dir.filePath("broken.jpg"), "not a picture"));
         backend.copy(QUrl::fromLocalFile(dir.filePath("broken.jpg")).toString());
-        QVERIFY(QGuiApplication::clipboard()->mimeData()->hasFormat("image/png"));
+        QCOMPARE(QGuiApplication::clipboard()->mimeData()->data("image/png"), before);
     }
 
     void aPictureOfOnesOwnBecomesABaseTheModelWorksIn() {
