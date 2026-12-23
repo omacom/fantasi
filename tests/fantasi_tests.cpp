@@ -1669,10 +1669,10 @@ private slots:
         QVERIFY(pasted.loadFromData(copied("photo.jpg"), "PNG"));
         QCOMPARE(pasted.size(), photo.size());
 
-        // One that can't be read leaves the clipboard alone.
+        // A partial PNG signature must not replace the clipboard.
         const QByteArray before = copied("made.png");
-        QVERIFY(write(dir.filePath("broken.jpg"), "not a picture"));
-        backend.copy(QUrl::fromLocalFile(dir.filePath("broken.jpg")).toString());
+        QVERIFY(write(dir.filePath("broken.png"), "\x89PNG"));
+        backend.copy(QUrl::fromLocalFile(dir.filePath("broken.png")).toString());
         QCOMPARE(QGuiApplication::clipboard()->mimeData()->data("image/png"), before);
     }
 
