@@ -31,6 +31,41 @@ ApplicationWindow {
     readonly property color line: theme.colors.selection
     readonly property color panel: theme.light ? Qt.darker(theme.background, 1.04) : Qt.darker(theme.background, 1.3)
 
+    // The language a song is sung in: Omarchy's, detected automatically, or a
+    // code of one's own. Kept between runs, apart from the window's language.
+    Settings {
+        id: musicSettings
+        category: "music"
+        property string songLanguage: "omarchy"
+    }
+    property alias songLanguage: musicSettings.songLanguage
+    readonly property var songLanguages: [
+        { code: "en", name: "English" },
+        { code: "ja", name: "日本語" },
+        { code: "zh", name: "中文" },
+        { code: "ko", name: "한국어" },
+        { code: "es", name: "Español" },
+        { code: "fr", name: "Français" },
+        { code: "de", name: "Deutsch" },
+        { code: "it", name: "Italiano" },
+        { code: "pt", name: "Português" },
+        { code: "ru", name: "Русский" },
+        { code: "ar", name: "العربية" },
+        { code: "hi", name: "हिन्दी" }
+    ]
+    function isCuratedSongLanguage(code) {
+        const wanted = code.toLowerCase()
+        return songLanguages.some(language => language.code === wanted)
+    }
+    // What a new song asks the model for: empty lets it detect the language.
+    readonly property string effectiveSongLanguage: {
+        if (songLanguage === "omarchy")
+            return translator.language
+        if (songLanguage === "auto")
+            return ""
+        return songLanguage
+    }
+
     // 0 Screen, 1 Square, 2 Portrait; a new image starts in the screen's shape.
     property int sizeChoice: 0
     readonly property size outputSize: sizeChoice === 0 ? backend.screenSize
@@ -186,7 +221,7 @@ ApplicationWindow {
         sentMusic = musicMode
         sentLyrics = models.vocals ? (lyricsChoice === 1 ? lyrics.text : lyricsChoice === 2 ? "[Instrumental]" : "") : ""
         if (musicMode)
-            generator.makeSong(prompt.text, sentLyrics, songSeconds, translator.language)
+            generator.makeSong(prompt.text, sentLyrics, songSeconds, win.effectiveSongLanguage)
         else if (videoMode)
             generator.makeVideo(prompt.text, outputSize.width, outputSize.height, baseImages.length > 0 ? baseImages[0] : "", clipSeconds)
         else
@@ -198,7 +233,7 @@ ApplicationWindow {
             return
         // A song or a clip again as one, while the model in use still makes them.
         if (sentMusic && musicMode)
-            generator.makeSong(sentPrompt, sentLyrics, songSeconds, translator.language)
+            generator.makeSong(sentPrompt, sentLyrics, songSeconds, win.effectiveSongLanguage)
         else if (sentMusic || musicMode)
             return
         else if (sentVideo && videoMode)
@@ -1131,6 +1166,45 @@ ApplicationWindow {
                             }
                         }
 
+                        // A song's language, as a compact code that opens the
+                        // picker for Omarchy's, auto-detection, a curated
+                        // language or a custom code.
+                        ToolButton {
+                            id: languageButton
+                            objectName: "songLanguage"
+                            // Nothing changes while something is made: only stop works.
+                            enabled: !win.locked
+                            opacity: win.locked ? 0.4 : 1
+                            Layout.alignment: Qt.AlignVCenter
+                            visible: win.musicMode && models.vocals
+                            Layout.preferredWidth: 46
+                            Layout.preferredHeight: 32
+                            padding: 0
+                            topInset: 0
+                            bottomInset: 0
+                            leftInset: 0
+                            rightInset: 0
+                            background: Item {}
+                            focusPolicy: Qt.NoFocus
+                            readonly property string code: win.effectiveSongLanguage === "" ? "AUTO"
+                                                         : win.effectiveSongLanguage.toUpperCase()
+                            readonly property string label: qsTr("Song language: %1").arg(code)
+                            Accessible.name: label
+                            ToolTip.visible: hovered
+                            ToolTip.text: label
+                            ToolTip.delay: 300
+                            text: code
+                            font.pixelSize: 11
+                            font.bold: true
+                            Material.foreground: hovered || songLanguagePicker.opened ? theme.accent : win.muted
+                            onClicked: {
+                                if (songLanguagePicker.opened)
+                                    songLanguagePicker.close()
+                                else
+                                    songLanguagePicker.open()
+                            }
+                        }
+
                         // A song's length, while a music model is in use.
                         ToolButton {
                             objectName: "songLength"
@@ -1729,6 +1803,135 @@ ApplicationWindow {
         muted: win.muted
         line: win.line
         busy: generator.busy
+    }
+
+    // Picks the language a song is sung in: Omarchy's, auto-detected, one of
+    // the curated languages, or a custom BCP 47 code.
+    Popup {
+        id: songLanguagePicker
+        objectName: "songLanguagePicker"
+        anchors.centerIn: Overlay.overlay
+        width: 304
+        padding: 12
+        modal: false
+        focus: true
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        background: Rectangle {
+            color: theme.background
+            border.color: win.line
+            radius: theme.radius
+        }
+        property string customError: ""
+        function choose(code) {
+            win.songLanguage = code
+            customError = ""
+            close()
+            prompt.forceActiveFocus()
+        }
+        function applyCustom(text) {
+            const value = text.trim()
+            if (value.toLowerCase() === "auto" || value.toLowerCase() === "omarchy") {
+                customError = qsTr("Enter a language code, not auto or omarchy")
+                return
+            }
+            if (!/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(value)) {
+                customError = qsTr("Use a language code like ja, pt-BR or zh-Hans")
+                return
+            }
+            choose(value)
+        }
+        onOpened: {
+            customError = ""
+            customLanguage.text = win.songLanguage !== "" && win.songLanguage !== "omarchy" && win.songLanguage !== "auto"
+                && !win.isCuratedSongLanguage(win.songLanguage) ? win.songLanguage : ""
+        }
+        contentItem: ColumnLayout {
+            spacing: 6
+            LayoutMirroring.enabled: win.rightToLeft
+            LayoutMirroring.childrenInherit: true
+            Label {
+                Layout.leftMargin: 4
+                text: qsTr("Song language")
+                font.pixelSize: 13
+                color: win.muted
+            }
+            Button {
+                objectName: "songLanguageOption-omarchy"
+                Layout.fillWidth: true
+                flat: true
+                Material.foreground: win.songLanguage === "omarchy" ? theme.accent : theme.foreground
+                Material.roundedScale: theme.radius
+                text: qsTr("Same as Omarchy") + " (" + translator.language.toUpperCase() + ")"
+                onClicked: songLanguagePicker.choose("omarchy")
+            }
+            Button {
+                objectName: "songLanguageOption-auto"
+                Layout.fillWidth: true
+                flat: true
+                Material.foreground: win.songLanguage === "auto" ? theme.accent : theme.foreground
+                Material.roundedScale: theme.radius
+                text: qsTr("Detect automatically")
+                onClicked: songLanguagePicker.choose("auto")
+            }
+            GridLayout {
+                Layout.fillWidth: true
+                columns: 2
+                columnSpacing: 4
+                rowSpacing: 4
+                Repeater {
+                    model: win.songLanguages
+                    delegate: Button {
+                        required property var modelData
+                        objectName: "songLanguageOption-" + modelData.code
+                        Layout.fillWidth: true
+                        flat: true
+                        Material.foreground: win.songLanguage.toLowerCase() === modelData.code ? theme.accent : theme.foreground
+                        Material.roundedScale: theme.radius
+                        text: modelData.name
+                        onClicked: songLanguagePicker.choose(modelData.code)
+                    }
+                }
+            }
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 1
+                color: win.line
+            }
+            Label {
+                Layout.leftMargin: 4
+                text: qsTr("Custom code")
+                font.pixelSize: 13
+                color: win.muted
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
+                TextField {
+                    id: customLanguage
+                    objectName: "songLanguageCustom"
+                    Layout.fillWidth: true
+                    placeholderText: qsTr("Language code, e.g. ja or pt-BR")
+                    selectByMouse: true
+                    onTextEdited: songLanguagePicker.customError = ""
+                    onAccepted: songLanguagePicker.applyCustom(text)
+                }
+                Button {
+                    objectName: "songLanguageCustomApply"
+                    text: qsTr("Use")
+                    Material.roundedScale: theme.radius
+                    onClicked: songLanguagePicker.applyCustom(customLanguage.text)
+                }
+            }
+            Label {
+                objectName: "songLanguageError"
+                Layout.fillWidth: true
+                visible: text !== ""
+                text: songLanguagePicker.customError
+                color: theme.colors.red || theme.foreground
+                font.pixelSize: 12
+                wrapMode: Text.Wrap
+            }
+        }
     }
 
     Popup {

@@ -29,6 +29,7 @@
 #include <QtTest>
 
 #include "backend.h"
+#include "cli.h"
 #include "generator.h"
 #include "history.h"
 #include "instance.h"
@@ -272,6 +273,11 @@ private slots:
         // As main() names the app, which is where its settings live.
         QCoreApplication::setOrganizationName("fantasi");
         QCoreApplication::setApplicationName("fantasi");
+    }
+
+    void init() {
+        // Every test starts with the default song language, Omarchy's.
+        QSettings().remove("music/songLanguage");
     }
 
     void discoveryWithoutTheEngine() {
@@ -1181,8 +1187,11 @@ private slots:
         auto *lyricsChoice = item(window->contentItem(), "lyricsChoice");
         auto *length = item(window->contentItem(), "songLength");
         auto *lyricsBar = item(window->contentItem(), "lyricsBar");
-        QVERIFY(lyricsChoice && length && lyricsBar);
-        QVERIFY(lyricsChoice->isVisible() && length->isVisible());
+        auto *language = item(window->contentItem(), "songLanguage");
+        QVERIFY(lyricsChoice && length && lyricsBar && language);
+        QVERIFY(lyricsChoice->isVisible() && length->isVisible() && language->isVisible());
+        QCOMPARE(language->property("text").toString(), QString("EN"));
+        QCOMPARE(language->property("label").toString(), QString("Song language: EN"));
         QVERIFY(!item(window->contentItem(), "size")->isVisible());
         QVERIFY(!item(window->contentItem(), "startFrom")->isVisible());
         // The lyrics are the model's until asked for: then there's room to
@@ -1260,7 +1269,232 @@ private slots:
         QTRY_VERIFY(window->property("musicMode").toBool());
         QVERIFY(!item(window->contentItem(), "lyricsChoice")->isVisible());
         QVERIFY(!item(window->contentItem(), "lyricsBar")->isVisible());
+        QVERIFY(!item(window->contentItem(), "songLanguage")->isVisible());
         QVERIFY(item(window->contentItem(), "songLength")->isVisible());
+        QCoreApplication::removeTranslator(&translator);
+    }
+
+    void aSongLanguagePickerOffersCuratedCustomAndOmarchyLanguages() {
+        QTemporaryDir dir;
+        Translator translator(dir.path() + "/language");
+        QCoreApplication::installTranslator(&translator);
+        Theme theme(dir.path());
+        const QString state = dir.path() + "/state";
+        QDir().mkpath(state);
+        write(state + "/status.json", QJsonDocument(QJsonObject{{"models", QJsonObject{{"ace", QJsonObject{
+            {"kind", "music"}, {"name", "ACE-Step"}, {"unit", "active"}, {"endpoint", "http://127.0.0.1:9/v1"}}}}}}).toJson());
+        write(state + "/list.json", "[]");
+        write(state + "/key", "secret\n");
+        Backend backend({state, state + "/key", "/bin/true", dir.path() + "/out", "/bin/true", {}});
+
+        QStringList warnings;
+        {
+            QQmlApplicationEngine engine;
+            connect(&engine, &QQmlEngine::warnings, this, [&](const QList<QQmlError> &errors) {
+                for (const auto &error : errors)
+                    warnings << error.toString();
+            });
+            engine.rootContext()->setContextProperty("translator", &translator);
+            engine.rootContext()->setContextProperty("theme", &theme);
+            engine.rootContext()->setContextProperty("backend", &backend);
+            engine.load(QUrl("qrc:/Main.qml"));
+            QVERIFY(!engine.rootObjects().isEmpty());
+            auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+            QVERIFY(QTest::qWaitForWindowExposed(window));
+            QTRY_VERIFY(window->property("musicMode").toBool());
+
+            auto *languageButton = item(window->contentItem(), "songLanguage");
+            auto *picker = window->findChild<QObject *>("songLanguagePicker");
+            QVERIFY(languageButton && picker);
+            QVERIFY(languageButton->isVisible());
+            QCOMPARE(window->property("songLanguage").toString(), QString("omarchy"));
+            QCOMPARE(window->property("effectiveSongLanguage").toString(), QString("en"));
+            QCOMPARE(languageButton->property("text").toString(), QString("EN"));
+            QCOMPARE(languageButton->property("label").toString(), QString("Song language: EN"));
+
+            // A curated language is picked and remembered.
+            QTest::mouseClick(window, Qt::LeftButton, {}, languageButton->mapToScene(QPointF(languageButton->width() / 2, languageButton->height() / 2)).toPoint());
+            QTRY_VERIFY(picker->property("opened").toBool());
+            auto *panel = qvariant_cast<QQuickItem *>(picker->property("contentItem"));
+            QVERIFY(panel);
+            QVERIFY2(picker->property("visible").toBool(), "picker visible");
+            QVERIFY2(picker->property("height").toReal() > 100, qPrintable(QString("picker height %1").arg(picker->property("height").toReal())));
+            QVERIFY2(panel->height() > 100, qPrintable(QString("panel height %1").arg(panel->height())));
+            const QPointF panelAt = panel->mapToScene(QPointF(0, 0));
+            QVERIFY2(panelAt.x() >= 0 && panelAt.x() + panel->width() <= window->width(),
+                     qPrintable(QString("panel x %1 width %2 window %3").arg(panelAt.x()).arg(panel->width()).arg(window->width())));
+            QVERIFY2(panelAt.y() >= 0 && panelAt.y() + panel->height() <= window->height(),
+                     qPrintable(QString("panel y %1 height %2 window %3").arg(panelAt.y()).arg(panel->height()).arg(window->height())));
+            QQuickItem *ja = nullptr;
+            QTRY_VERIFY((ja = item(panel, "songLanguageOption-ja")) != nullptr);
+            QTest::mouseClick(window, Qt::LeftButton, {}, ja->mapToScene(QPointF(ja->width() / 2, ja->height() / 2)).toPoint());
+            QTRY_VERIFY(!picker->property("opened").toBool());
+            QCOMPARE(window->property("songLanguage").toString(), QString("ja"));
+            QCOMPARE(window->property("effectiveSongLanguage").toString(), QString("ja"));
+            QCOMPARE(languageButton->property("text").toString(), QString("JA"));
+
+            // A custom code is trimmed, checked, and kept; auto and omarchy are choices, not codes.
+            QMetaObject::invokeMethod(languageButton, "clicked");
+            QTRY_VERIFY(picker->property("opened").toBool());
+            auto *custom = item(panel, "songLanguageCustom");
+            auto *apply = item(panel, "songLanguageCustomApply");
+            auto *error = item(panel, "songLanguageError");
+            QVERIFY(custom && apply && error);
+            for (const char *bad : {" auto ", " omarchy ", "not a code", ""}) {
+                custom->setProperty("text", QString::fromUtf8(bad));
+                QMetaObject::invokeMethod(apply, "clicked");
+                QVERIFY2(picker->property("opened").toBool(), bad);
+                QVERIFY2(error->isVisible() && !error->property("text").toString().isEmpty(), bad);
+                QCOMPARE(window->property("songLanguage").toString(), QString("ja"));
+            }
+            custom->setProperty("text", QString("  pt-BR  "));
+            QMetaObject::invokeMethod(apply, "clicked");
+            QTRY_VERIFY(!picker->property("opened").toBool());
+            QCOMPARE(window->property("songLanguage").toString(), QString("pt-BR"));
+            QCOMPARE(window->property("effectiveSongLanguage").toString(), QString("pt-BR"));
+            QCOMPARE(languageButton->property("text").toString(), QString("PT-BR"));
+
+            // Auto detection asks the model for no language at all.
+            QMetaObject::invokeMethod(languageButton, "clicked");
+            QTRY_VERIFY(picker->property("opened").toBool());
+            auto *autoOption = item(panel, "songLanguageOption-auto");
+            QVERIFY(autoOption);
+            QMetaObject::invokeMethod(autoOption, "clicked");
+            QTRY_VERIFY(!picker->property("opened").toBool());
+            QCOMPARE(window->property("effectiveSongLanguage").toString(), QString());
+            QCOMPARE(languageButton->property("text").toString(), QString("AUTO"));
+
+            // Omarchy's choice follows the desktop language, even after it changes.
+            QMetaObject::invokeMethod(languageButton, "clicked");
+            QTRY_VERIFY(picker->property("opened").toBool());
+            auto *omarchyOption = item(panel, "songLanguageOption-omarchy");
+            QVERIFY(omarchyOption);
+            QMetaObject::invokeMethod(omarchyOption, "clicked");
+            QTRY_VERIFY(!picker->property("opened").toBool());
+            QCOMPARE(window->property("effectiveSongLanguage").toString(), QString("en"));
+            QCOMPARE(languageButton->property("text").toString(), QString("EN"));
+            QVERIFY(write(dir.path() + "/language", "fr\n"));
+            QTRY_COMPARE(translator.language(), QString("fr"));
+            QTRY_COMPARE(window->property("effectiveSongLanguage").toString(), QString("fr"));
+            QTRY_COMPARE(languageButton->property("text").toString(), QString("FR"));
+
+            // Kept between runs even while the desktop language is another.
+            QMetaObject::invokeMethod(languageButton, "clicked");
+            QTRY_VERIFY(picker->property("opened").toBool());
+            QVERIFY((ja = item(panel, "songLanguageOption-ja")) != nullptr);
+            QMetaObject::invokeMethod(ja, "clicked");
+            QTRY_VERIFY(!picker->property("opened").toBool());
+        }
+        // The choice is written out when the window closes, for the next run.
+        QTRY_COMPARE(QSettings().value("music/songLanguage").toString(), QString("ja"));
+        {
+            QQmlApplicationEngine engine;
+            connect(&engine, &QQmlEngine::warnings, this, [&](const QList<QQmlError> &errors) {
+                for (const auto &error : errors)
+                    warnings << error.toString();
+            });
+            engine.rootContext()->setContextProperty("translator", &translator);
+            engine.rootContext()->setContextProperty("theme", &theme);
+            engine.rootContext()->setContextProperty("backend", &backend);
+            engine.load(QUrl("qrc:/Main.qml"));
+            QVERIFY(!engine.rootObjects().isEmpty());
+            auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+            QVERIFY(QTest::qWaitForWindowExposed(window));
+            QTRY_VERIFY(window->property("musicMode").toBool());
+            auto *languageButton = item(window->contentItem(), "songLanguage");
+            QVERIFY(languageButton);
+            QCOMPARE(window->property("songLanguage").toString(), QString("ja"));
+            QCOMPARE(window->property("effectiveSongLanguage").toString(), QString("ja"));
+            QCOMPARE(languageButton->property("text").toString(), QString("JA"));
+        }
+        QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join('\n')));
+        QCoreApplication::removeTranslator(&translator);
+    }
+
+    void aSongAsksForItsChosenLanguageWhenGeneratedAndRepeated() {
+        QTemporaryDir dir;
+        FakeServer music;
+        const QByteArray song("a song mp3");
+        music.answer = [&](const QString &method, const QString &path) -> QPair<int, QByteArray> {
+            if (method == "POST" && path == "/lm")
+                return {200, q("{'id': 'w1'}")};
+            if (path == "/job?id=w1")
+                return {200, q("{'status': 'done'}")};
+            if (path == "/job?id=w1&result=1")
+                return {200, q("[{'caption': 'A J-pop song', 'lyrics': '[verse]\\nこんにちは\\n[chorus]\\n夢を見て', 'audio_codes': '1,2,3'}]")};
+            if (method == "POST" && path == "/synth")
+                return {200, q("{'id': 'r1'}")};
+            if (path == "/job?id=r1")
+                return {200, q("{'status': 'done'}")};
+            if (path == "/job?id=r1&result=1")
+                return {200, "--b\r\nContent-Type: audio/mpeg\r\n\r\n" + song + "\r\n--b--\r\n"};
+            return {404, "{}"};
+        };
+        Translator translator(dir.path() + "/language");
+        QCoreApplication::installTranslator(&translator);
+        Theme theme(dir.path());
+        const QString state = dir.path() + "/state";
+        QDir().mkpath(state);
+        write(state + "/status.json", QJsonDocument(QJsonObject{{"models", QJsonObject{{"ace", QJsonObject{
+            {"kind", "music"}, {"name", "ACE-Step"}, {"unit", "active"}, {"endpoint", music.origin() + "/v1"}}}}}}).toJson());
+        write(state + "/list.json", "[]");
+        write(state + "/key", "secret\n");
+        Backend backend({state, state + "/key", "/bin/true", dir.path() + "/out", "/bin/true", {}});
+
+        QQmlApplicationEngine engine;
+        QStringList warnings;
+        connect(&engine, &QQmlEngine::warnings, this, [&](const QList<QQmlError> &errors) {
+            for (const auto &error : errors)
+                warnings << error.toString();
+        });
+        engine.rootContext()->setContextProperty("translator", &translator);
+        engine.rootContext()->setContextProperty("theme", &theme);
+        engine.rootContext()->setContextProperty("backend", &backend);
+        engine.load(QUrl("qrc:/Main.qml"));
+        QVERIFY(!engine.rootObjects().isEmpty());
+        auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QTRY_VERIFY(window->property("musicMode").toBool());
+        auto *prompt = item(window->contentItem(), "prompt");
+        QVERIFY(prompt);
+        const auto lmRequests = [&] {
+            QList<QJsonObject> bodies;
+            for (const auto &request : music.requests)
+                if (request.first == "POST /lm")
+                    bodies << request.second;
+            return bodies;
+        };
+
+        // An explicit Japanese song in an English window.
+        QCOMPARE(translator.language(), QString("en"));
+        window->setProperty("songLanguage", QString("ja"));
+        prompt->setProperty("text", QString("upbeat J-pop about summer"));
+        QVERIFY(QMetaObject::invokeMethod(window, "generate"));
+        QTRY_COMPARE(lmRequests().size(), 1);
+        QCOMPARE(lmRequests().last().value("vocal_language").toString(), QString("ja"));
+        QTRY_VERIFY_WITH_TIMEOUT(!backend.generator()->busy(), 10000);
+
+        // Automatic detection in a repeat sends an empty language.
+        window->setProperty("songLanguage", QString("auto"));
+        QCOMPARE(window->property("effectiveSongLanguage").toString(), QString());
+        QVERIFY(QMetaObject::invokeMethod(window, "repeat"));
+        QTRY_COMPARE(lmRequests().size(), 2);
+        QVERIFY(lmRequests().last().contains("vocal_language"));
+        QCOMPARE(lmRequests().last().value("vocal_language").toString(), QString());
+        QTRY_VERIFY_WITH_TIMEOUT(!backend.generator()->busy(), 10000);
+
+        // Same as Omarchy follows the desktop language when generating.
+        QVERIFY(write(dir.path() + "/language", "fr\n"));
+        QTRY_COMPARE(translator.language(), QString("fr"));
+        window->setProperty("songLanguage", QString("omarchy"));
+        QTRY_COMPARE(window->property("effectiveSongLanguage").toString(), QString("fr"));
+        prompt->setProperty("text", QString("a French chanson"));
+        QVERIFY(QMetaObject::invokeMethod(window, "generate"));
+        QTRY_COMPARE(lmRequests().size(), 3);
+        QCOMPARE(lmRequests().last().value("vocal_language").toString(), QString("fr"));
+        QTRY_VERIFY_WITH_TIMEOUT(!backend.generator()->busy(), 10000);
+
+        QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join('\n')));
         QCoreApplication::removeTranslator(&translator);
     }
 
@@ -1755,6 +1989,35 @@ private slots:
         QVERIFY(events.listen(hypr.filePath("events.sock")));
         QTRY_VERIFY_WITH_TIMEOUT(events.hasPendingConnections(), 5000);
         QTRY_COMPARE(theme.radius(), 8);
+    }
+
+    void cliResolvesASongsToSingInTheRightLanguage() {
+        QTemporaryDir dir;
+        const QString file = dir.path() + "/language";
+        bool ok = false;
+        // Without a language file, Omarchy's language falls back to English.
+        QCOMPARE(resolveSongLanguage({}, false, file, &ok), QString("en"));
+        QVERIFY(ok);
+        QVERIFY(write(file, "pt-BR\n"));
+        QCOMPARE(resolveSongLanguage({}, false, file, &ok), QString("pt-BR"));
+        QVERIFY(ok);
+        // An explicit code is trimmed and passed through; auto is empty.
+        QCOMPARE(resolveSongLanguage("ja", true, file, &ok), QString("ja"));
+        QVERIFY(ok);
+        QCOMPARE(resolveSongLanguage(" zh-Hans ", true, file, &ok), QString("zh-Hans"));
+        QVERIFY(ok);
+        QCOMPARE(resolveSongLanguage(" auto ", true, file, &ok), QString());
+        QVERIFY(ok);
+        // Not a language code, or the picker's own words.
+        for (const QString &bad : {QString("omarchy"), QString("not a code"), QString(), QString("en-US-"), QString("e")}) {
+            ok = true;
+            QCOMPARE(resolveSongLanguage(bad, true, file, &ok), QString());
+            QVERIFY2(!ok, qPrintable(bad));
+        }
+        QVERIFY(write(file, "not a language\n"));
+        ok = false;
+        QCOMPARE(resolveSongLanguage({}, false, file, &ok), QString("en"));
+        QVERIFY(ok);
     }
 
     void translatorFallsBackToEnglish() {
