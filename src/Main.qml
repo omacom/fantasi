@@ -57,6 +57,12 @@ ApplicationWindow {
         const wanted = code.toLowerCase()
         return songLanguages.some(language => language.code === wanted)
     }
+    // BCP 47 language tag syntax: a language, optional script, region,
+    // variants, extensions and private use, or a grandfathered tag.
+    function isSongLanguageCode(code) {
+        const value = code.toLowerCase()
+        return /^(?:(?:[a-z]{2,3}(?:-[a-z]{3}){0,3}|[a-z]{4}|[a-z]{5,8})(?:-[a-z]{4})?(?:-(?:[a-z]{2}|[0-9]{3}))?(?:-(?:[a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*(?:-[0-9a-wy-z](?:-[a-z0-9]{2,8})+)*(?:-x(?:-[a-z0-9]{1,8})+)?|x(?:-[a-z0-9]{1,8})+|en-gb-oed|i-ami|i-bnn|i-default|i-enochian|i-hak|i-klingon|i-lux|i-mingo|i-navajo|i-pwn|i-tao|i-tay|i-tsu|sgn-be-fr|sgn-be-nl|sgn-ch-de|art-lojban|cel-gaulish|no-bok|no-nyn|zh-guoyu|zh-hakka|zh-min|zh-min-nan|zh-xiang)$/.test(value)
+    }
     // What a new song asks the model for: empty lets it detect the language.
     readonly property string effectiveSongLanguage: {
         if (songLanguage === "omarchy")
@@ -1189,6 +1195,7 @@ ApplicationWindow {
                             readonly property string code: win.effectiveSongLanguage === "" ? "AUTO"
                                                          : win.effectiveSongLanguage.toUpperCase()
                             readonly property string label: qsTr("Song language: %1").arg(code)
+                            property bool swallowClick: false
                             Accessible.name: label
                             ToolTip.visible: hovered
                             ToolTip.text: label
@@ -1197,7 +1204,15 @@ ApplicationWindow {
                             font.pixelSize: 11
                             font.bold: true
                             Material.foreground: hovered || songLanguagePicker.opened ? theme.accent : win.muted
+                            onPressed: {
+                                // Closing on an outside press happens before this press is handled.
+                                swallowClick = songLanguagePicker.closedOnPress
+                            }
                             onClicked: {
+                                if (swallowClick) {
+                                    swallowClick = false
+                                    return
+                                }
                                 if (songLanguagePicker.opened)
                                     songLanguagePicker.close()
                                 else
@@ -1822,6 +1837,13 @@ ApplicationWindow {
             radius: theme.radius
         }
         property string customError: ""
+        // CloseOnPressOutside closes before the button sees the same press, so
+        // remember it for that button to swallow the click released afterward.
+        property bool closedOnPress: false
+        onAboutToHide: {
+            closedOnPress = true
+            Qt.callLater(function() { closedOnPress = false })
+        }
         function choose(code) {
             win.songLanguage = code
             customError = ""
@@ -1834,7 +1856,7 @@ ApplicationWindow {
                 customError = qsTr("Enter a language code, not auto or omarchy")
                 return
             }
-            if (!/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(value)) {
+            if (!win.isSongLanguageCode(value)) {
                 customError = qsTr("Use a language code like ja, pt-BR or zh-Hans")
                 return
             }

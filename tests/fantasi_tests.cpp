@@ -1312,9 +1312,19 @@ private slots:
             QCOMPARE(languageButton->property("text").toString(), QString("EN"));
             QCOMPARE(languageButton->property("label").toString(), QString("Song language: EN"));
 
-            // A curated language is picked and remembered.
-            QTest::mouseClick(window, Qt::LeftButton, {}, languageButton->mapToScene(QPointF(languageButton->width() / 2, languageButton->height() / 2)).toPoint());
+            // The button opens the picker, closes it again, and does not
+            // reopen it while releasing the same click.
+            const QPoint buttonAt = languageButton->mapToScene(QPointF(languageButton->width() / 2, languageButton->height() / 2)).toPoint();
+            QTest::mouseClick(window, Qt::LeftButton, {}, buttonAt);
             QTRY_VERIFY(picker->property("opened").toBool());
+            QTest::mouseClick(window, Qt::LeftButton, {}, buttonAt);
+            QTRY_VERIFY(!picker->property("opened").toBool());
+            QTest::qWait(100);
+            QVERIFY(!picker->property("opened").toBool());
+            QTest::mouseClick(window, Qt::LeftButton, {}, buttonAt);
+            QTRY_VERIFY(picker->property("opened").toBool());
+
+            // A curated language is picked and remembered.
             auto *panel = qvariant_cast<QQuickItem *>(picker->property("contentItem"));
             QVERIFY(panel);
             QVERIFY2(picker->property("visible").toBool(), "picker visible");
@@ -1340,7 +1350,7 @@ private slots:
             auto *apply = item(panel, "songLanguageCustomApply");
             auto *error = item(panel, "songLanguageError");
             QVERIFY(custom && apply && error);
-            for (const char *bad : {" auto ", " omarchy ", "not a code", ""}) {
+            for (const char *bad : {" auto ", " omarchy ", "not a code", "", "en-12", "en_US", "en-"}) {
                 custom->setProperty("text", QString::fromUtf8(bad));
                 QMetaObject::invokeMethod(apply, "clicked");
                 QVERIFY2(picker->property("opened").toBool(), bad);
@@ -1353,6 +1363,15 @@ private slots:
             QCOMPARE(window->property("songLanguage").toString(), QString("pt-BR"));
             QCOMPARE(window->property("effectiveSongLanguage").toString(), QString("pt-BR"));
             QCOMPARE(languageButton->property("text").toString(), QString("PT-BR"));
+
+            // Extensions and one-character extension markers are valid BCP 47.
+            QMetaObject::invokeMethod(languageButton, "clicked");
+            QTRY_VERIFY(picker->property("opened").toBool());
+            custom->setProperty("text", QString("  en-US-u-nu-latn  "));
+            QMetaObject::invokeMethod(apply, "clicked");
+            QTRY_VERIFY(!picker->property("opened").toBool());
+            QCOMPARE(window->property("songLanguage").toString(), QString("en-US-u-nu-latn"));
+            QCOMPARE(window->property("effectiveSongLanguage").toString(), QString("en-US-u-nu-latn"));
 
             // Auto detection asks the model for no language at all.
             QMetaObject::invokeMethod(languageButton, "clicked");
@@ -2006,10 +2025,17 @@ private slots:
         QVERIFY(ok);
         QCOMPARE(resolveSongLanguage(" zh-Hans ", true, file, &ok), QString("zh-Hans"));
         QVERIFY(ok);
+        QCOMPARE(resolveSongLanguage("en-US-u-nu-latn", true, file, &ok), QString("en-US-u-nu-latn"));
+        QVERIFY(ok);
+        QCOMPARE(resolveSongLanguage("es-419", true, file, &ok), QString("es-419"));
+        QVERIFY(ok);
+        QCOMPARE(resolveSongLanguage("de-CH-1901", true, file, &ok), QString("de-CH-1901"));
+        QVERIFY(ok);
         QCOMPARE(resolveSongLanguage(" auto ", true, file, &ok), QString());
         QVERIFY(ok);
         // Not a language code, or the picker's own words.
-        for (const QString &bad : {QString("omarchy"), QString("not a code"), QString(), QString("en-US-"), QString("e")}) {
+        for (const QString &bad : {QString("omarchy"), QString("not a code"), QString(), QString("en-US-"), QString("e"),
+                                   QString("en-12"), QString("en_US"), QString("en-1")}) {
             ok = true;
             QCOMPARE(resolveSongLanguage(bad, true, file, &ok), QString());
             QVERIFY2(!ok, qPrintable(bad));
