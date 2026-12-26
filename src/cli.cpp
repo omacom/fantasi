@@ -1,6 +1,7 @@
 #include "cli.h"
 
 #include "backend.h"
+#include "translator.h"
 
 #include <QCommandLineParser>
 #include <QCoreApplication>
@@ -9,6 +10,7 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QTimer>
 #include <QUrl>
@@ -27,7 +29,7 @@ const char *usage = "Usage:\n"
                     "                               Open the window with a prompt, and a model\n"
                     "  fantasi generate <prompt>    Make an image, print where it's saved\n"
                     "      --from <image> --width <px> --height <px> --steps <n> --seed <n> --video --seconds <n> --json\n"
-                    "      --music [--lyrics <text> | --instrumental] [--seconds <n>]\n"
+                    "      --music [--lyrics <text> | --instrumental] [--seconds <n>] [--language <code|auto>]\n"
                     "  fantasi skill [install]      Print the agent skill, or install it\n";
 
 // As Hype does: one shared copy agents find in ~/.agents/skills, linked into
@@ -71,7 +73,42 @@ int skill(const QString &action) {
     return 0;
 }
 
+bool isLanguageCode(const QString &code) {
+    const QString value = code.toLower();
+    if (value == "auto" || value == "omarchy")
+        return false;
+    // BCP 47 language tag syntax: a language, optional script, region,
+    // variants, extensions and private use, or a grandfathered tag.
+    static const QRegularExpression valid(
+        "^(?:(?:[a-z]{2,3}(?:-[a-z]{3}){0,3}|[a-z]{4}|[a-z]{5,8})(?:-[a-z]{4})?(?:-(?:[a-z]{2}|[0-9]{3}))?"
+        "(?:-(?:[a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*(?:-[0-9a-wy-z](?:-[a-z0-9]{2,8})+)*(?:-x(?:-[a-z0-9]{1,8})+)?"
+        "|x(?:-[a-z0-9]{1,8})+|en-gb-oed|i-ami|i-bnn|i-default|i-enochian|i-hak|i-klingon|i-lux|i-mingo|i-navajo|i-pwn|"
+        "i-tao|i-tay|i-tsu|sgn-be-fr|sgn-be-nl|sgn-ch-de|art-lojban|cel-gaulish|no-bok|no-nyn|zh-guoyu|zh-hakka|"
+        "zh-min|zh-min-nan|zh-xiang)$");
+    return valid.match(value).hasMatch();
+}
+
 } // namespace
+
+QString resolveSongLanguage(const QString &choice, bool given, const QString &languageFile, bool *ok) {
+    bool valid = true;
+    QString language;
+    if (!given) {
+        const QString path = languageFile.isEmpty() ? QDir::homePath() + "/.config/omarchy/language" : languageFile;
+        language = Translator::readLanguage(path);
+    } else {
+        const QString code = choice.trimmed();
+        if (code.compare("auto", Qt::CaseInsensitive) == 0)
+            language.clear();
+        else if (isLanguageCode(code))
+            language = code;
+        else
+            valid = false;
+    }
+    if (ok)
+        *ok = valid;
+    return language;
+}
 
 bool isCliCommand(int argc, char *argv[]) {
     if (argc < 2)
@@ -104,6 +141,7 @@ int runCli(const QStringList &arguments) {
     parser.addOption({"lyrics", "The song's lyrics, with [verse] and [chorus] over their parts and \\n between lines; the model writes them when left out", "text"});
     parser.addOption({"instrumental", "A song without words"});
     parser.addOption({"seconds", "How long a clip is: 2, 5, 10, 15… as long as the video model makes here; or a song, a minute when left out", "n"});
+    parser.addOption({"language", "A song's language: a code like ja or pt-BR, or auto to detect it; Omarchy's language when left out", "code|auto"});
     parser.addOption({"json", "Print the result as JSON"});
     // The parser takes its first argument as the program's name: here,
     // `generate`, which leaves the prompt as the positional arguments.
@@ -115,6 +153,13 @@ int runCli(const QStringList &arguments) {
     const bool json = parser.isSet("json");
     if (prompt.isEmpty()) {
         print(stderr, "Error: say what to make: fantasi generate \"a calm lake at dusk\"");
+        return 1;
+    }
+    bool languageValid = true;
+    const QString language = resolveSongLanguage(parser.value("language"), parser.isSet("language"),
+                                                 QDir::homePath() + "/.config/omarchy/language", &languageValid);
+    if (!languageValid) {
+        print(stderr, "Error: --language takes a language code like ja or pt-BR, or auto");
         return 1;
     }
 
@@ -201,7 +246,7 @@ int runCli(const QStringList &arguments) {
         }
         if (music)
             generator->makeSong(prompt, parser.isSet("instrumental") ? QString("[Instrumental]") : parser.value("lyrics").replace("\\n", "\n"),
-                                seconds);
+                                seconds, language);
         else if (video)
             generator->makeVideo(prompt, parser.value("width").toInt(), parser.value("height").toInt(), from.value(0), seconds);
         else
