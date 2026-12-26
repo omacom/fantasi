@@ -9,6 +9,7 @@
 #include <QStringList>
 #include <QTimer>
 #include <QVariantList>
+#include <tuple>
 
 // The image models omarchy-local-ai knows about, and which one Fantasi uses.
 // It reads the engine's own status.json and list.json, follows their changes,
@@ -55,6 +56,10 @@ class Models : public QObject {
     Q_PROPERTY(bool vocals READ vocals NOTIFY changed)
     // The clip lengths, in seconds, the video model in use makes here.
     Q_PROPERTY(QVariantList clipLengths READ clipLengths NOTIFY changed)
+    // Whether pictures can be upscaled here: an upscaler is set up, there to
+    // set up, or shared by a paired host.
+    Q_PROPERTY(bool canUpscale READ canUpscale NOTIFY changed)
+    Q_PROPERTY(QString upscalerName READ upscalerName NOTIFY changed)
     // The model being started in place of the one in use, while it starts.
     Q_PROPERTY(QString switchingTo READ switchingTo NOTIFY changed)
     Q_PROPERTY(QString switchingVendor READ switchingVendor NOTIFY changed)
@@ -127,6 +132,21 @@ public:
         QHash<QString, double> held;
     };
     static Memory parseMeminfo(const QByteArray &meminfo);
+
+    // The upscaler to use: a running one, else one on its way, set up, or
+    // on offer; its state is ready, starting, installing, failed, installed
+    // or offer, and empty without one.
+    struct Upscaler {
+        QString id;
+        QString name;
+        QString state;
+        QString endpoint;
+        QString error;
+        bool operator!=(const Upscaler &other) const {
+            return std::tie(id, name, state, endpoint, error) != std::tie(other.id, other.name, other.state, other.endpoint, other.error);
+        }
+    };
+    static Upscaler upscalerFrom(const QJsonObject &models, const QJsonArray &list);
     // Output of `nvidia-smi --query-gpu=memory.total,memory.free --format=csv,noheader,nounits`.
     static Memory parseNvidiaSmi(const QByteArray &output);
     // The running models of every kind, holding memory, biggest first.
@@ -177,6 +197,11 @@ public:
     // 2, 5, 10, then every 5 seconds, up to the longest that fits: 2, 5 and
     // 10 when the engine doesn't say, and 2 when not even that fits.
     static QList<int> lengthsUpTo(int maxSeconds);
+    bool canUpscale() const { return !m_upscaler.id.isEmpty(); }
+    QString upscalerName() const { return m_upscaler.name; }
+    const Upscaler &upscaler() const { return m_upscaler; }
+    // Starts the upscaler, or sets it up first.
+    void wakeUpscaler();
     QString switchingTo() const { return choiceField(m_chosen, "name"); }
     QString switchingVendor() const { return choiceField(m_chosen, "vendor"); }
     // The video model's server, when it's the one in use and running.
@@ -284,6 +309,7 @@ private:
     QString m_keyPath;
     QString m_command;
     Discovery m_found;
+    Upscaler m_upscaler;
     QString m_error;
     QFileSystemWatcher m_watcher;
     QTimer m_debounce;

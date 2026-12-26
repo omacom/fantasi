@@ -7,6 +7,7 @@
 #include <QJsonObject>
 #include <QNetworkAccessManager>
 #include <QObject>
+#include <QPointer>
 #include <QSize>
 #include <QStringList>
 #include <QTimer>
@@ -21,8 +22,10 @@ class QNetworkReply;
 class Generator : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool busy READ busy NOTIFY changed)
-    // "", queued, conditioning, sampling, decoding, saving
+    // "", queued, conditioning, sampling, decoding, saving; while upscaling,
+    // starting, installing or upscaling
     Q_PROPERTY(QString stage READ stage NOTIFY changed)
+    Q_PROPERTY(bool upscaling READ upscaling NOTIFY changed)
     Q_PROPERTY(int step READ step NOTIFY changed)
     Q_PROPERTY(int totalSteps READ totalSteps NOTIFY changed)
     // One preview per step as a data URL; an empty one is a step the
@@ -50,6 +53,7 @@ public:
 
     bool busy() const { return !m_job.isEmpty() || m_submitting; }
     QString stage() const { return m_stage; }
+    bool upscaling() const { return !m_upscaleSource.isEmpty(); }
     int step() const { return m_step; }
     int totalSteps() const { return m_totalSteps; }
     QStringList previews() const { return m_previews; }
@@ -116,6 +120,13 @@ public:
     static QByteArray songWave(const QByteArray &samples);
     static constexpr int waveBars = 96;
 
+    // Makes a picture four times as wide and tall on the upscaler, starting
+    // or setting that up first, and saves it beside the images as
+    // `<name>-upscaled.png` with the prompt it was made from.
+    Q_INVOKABLE void upscale(const QString &url);
+    // A PNG with the text another one carries, which is where the prompt is.
+    static QByteArray withTextOf(const QByteArray &png, const QByteArray &source);
+
     Q_INVOKABLE void cancel();
     // Writes a finished image the folder refused last time, or a song's poster.
     Q_INVOKABLE void retrySave();
@@ -156,6 +167,8 @@ private:
     // The job in hand on its server: itself, or its `cancel` or `result`.
     QString jobPath(const QString &action = {}) const;
     void followSong(const QString &status);
+    // Sends the picture once the upscaler runs.
+    void sendUpscale();
     QNetworkReply *request(const QString &origin, const QByteArray &key, const QString &method, const QString &path, const QJsonObject &body);
     void fetchDefaults();
     void poll();
@@ -203,6 +216,13 @@ private:
     QString m_image;
     QString m_error;
     QString m_prompt;
+    // The file being upscaled, its request, and whether the upscaler was
+    // asked to start for it.
+    QString m_upscaleSource;
+    QPointer<QNetworkReply> m_upscaleReply;
+    bool m_upscalerWoken = false;
+    // The name to save by, when it isn't the time and the prompt.
+    QString m_name;
     QByteArray m_pending;
     // The app keeps running until a started image is saved, even when its
     // window closes.

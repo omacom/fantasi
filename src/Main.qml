@@ -100,13 +100,15 @@ ApplicationWindow {
     readonly property var shownSong: { history.count; return history.song(showingSong ? shownFile : "") }
     // What only an image takes: being changed.
     readonly property bool showingImage: shownFile !== "" && !showingClip && !showingSong
+    // Once is enough: four times the size again would be too big to use.
+    readonly property bool canUpscale: showingImage && models.canUpscale && !generator.busy && !/-upscaled(-\d+)?\.png$/.test(shownFile)
     // The player loads with the first clip shown, and stays; a song's too.
     property bool playerWanted: false
     onShowingClipChanged: if (showingClip) playerWanted = true
     property bool songPlayerWanted: false
     onShowingSongChanged: if (showingSong) songPlayerWanted = true
     // A song is being made: its wave forms in the frame, where it will play.
-    readonly property bool formingSong: generator.busy && sentMusic
+    readonly property bool formingSong: generator.busy && sentMusic && !generator.upscaling
     onFormingSongChanged: if (formingSong) songPlayerWanted = true
     readonly property bool choosing: !composing && shownFile !== "" && !generator.busy
     // The hidden prompt lets go of the keyboard while a picture is shown, so
@@ -119,7 +121,7 @@ ApplicationWindow {
     // What the model is doing, for its icon's tooltip and the empty stage.
     readonly property string modelStatus: {
         switch (models.state) {
-        case "ready": return generator.busy ? (models.music ? qsTr("%1 is making your song") : models.video ? qsTr("%1 is making your clip") : qsTr("%1 is making your image")).arg(models.modelName)
+        case "ready": return generator.busy && !generator.upscaling ? (models.music ? qsTr("%1 is making your song") : models.video ? qsTr("%1 is making your clip") : qsTr("%1 is making your image")).arg(models.modelName)
                                             : qsTr("%1 is ready").arg(models.modelName)
         case "starting": return qsTr("Starting %1…").arg(models.modelName)
         case "installing": return qsTr("Setting up %1…").arg(models.modelName)
@@ -170,6 +172,7 @@ ApplicationWindow {
     // written and rendered, so it fills by time against the last one as
     // long, and by its steps the first time.
     readonly property real progress: !generator.busy ? 0
+        : generator.upscaling ? Math.max(0, generator.timeProgress)
         : generator.stage === "decoding" || generator.stage === "saving" ? 1
         : sentMusic && generator.timeProgress >= 0 ? generator.timeProgress
         : generator.totalSteps > 0 ? Math.min(1, generator.step / generator.totalSteps) : 0
@@ -272,6 +275,7 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+Enter"; enabled: win.canGenerate; onActivated: win.generate() }
     Shortcut { sequence: "Ctrl+R"; enabled: models.state === "ready" && !generator.busy; onActivated: win.canGenerate ? win.generate() : win.repeat() }
     Shortcut { sequence: "Ctrl+E"; enabled: win.showingImage && !win.musicMode && !generator.busy; onActivated: win.changeImage() }
+    Shortcut { sequence: "Ctrl+U"; enabled: win.canUpscale; onActivated: generator.upscale(win.shownFile) }
     Shortcut { sequence: "Ctrl+O"; enabled: win.page === "studio" && !generator.busy && !win.musicMode; onActivated: backend.openPicture() }
     // Esc stops an image being made, or else goes back to the image shown.
     Shortcut { sequence: "Escape"; enabled: generator.busy && !win.fullView; onActivated: generator.cancel() }
@@ -642,13 +646,14 @@ ApplicationWindow {
                             visible: win.showingClip
                             source: "qrc:/VideoPlayer.qml"
                         }
-                        // How long a clip has left, in the middle of the frame. An image
+                        // How long a clip or upscaling has left, in the middle of the frame,
+                        // or that the upscaler is starting. A new image
                         // needs none: it comes to life before your eyes, and a song's
                         // progress is the edge around the prompt filling up.
                         Rectangle {
                             objectName: "remaining"
                             anchors.centerIn: parent
-                            visible: generator.busy && win.videoMode && !win.sentMusic
+                            visible: generator.upscaling || (generator.busy && win.videoMode && !win.sentMusic)
                             width: remainingLabel.implicitWidth + 28
                             height: remainingLabel.implicitHeight + 14
                             radius: Math.min(height / 2, theme.radius + 6)
@@ -658,7 +663,9 @@ ApplicationWindow {
                                 anchors.centerIn: parent
                                 color: theme.foreground
                                 font.pixelSize: 14
-                                text: win.remainingText(generator.remainingSeconds)
+                                text: generator.stage === "starting" ? qsTr("Starting %1…").arg(models.upscalerName)
+                                    : generator.stage === "installing" ? qsTr("Setting up %1…").arg(models.upscalerName)
+                                    : win.remainingText(generator.remainingSeconds)
                             }
                         }
                         Binding {
@@ -858,6 +865,7 @@ ApplicationWindow {
                         Repeater {
                             model: [
                                 { name: "changeIt", icon: "change", label: win.videoMode ? qsTr("Animate it") : qsTr("Change it"), key: "Ctrl+E", run: () => win.changeImage(), shown: win.showingImage && !win.musicMode },
+                                { name: "upscale", icon: "upscale", label: qsTr("Upscale it"), key: "Ctrl+U", run: () => generator.upscale(win.shownFile), shown: win.canUpscale },
                                 { name: "newImage", icon: "new", label: qsTr("New generation"), key: "Ctrl+N", run: () => win.newImage() },
                                 { name: "fullScreen", icon: "fullscreen", label: qsTr("Show it full screen"), key: "F", run: () => win.fullView = true },
                                 { name: "copy", icon: "copy", label: qsTr("Copy"), key: "Ctrl+Shift+C", run: () => backend.copy(win.shownFile) },
@@ -1755,6 +1763,7 @@ ApplicationWindow {
                     { keys: "Esc", action: qsTr("Stop making it, or go back to a new image") },
                     { keys: "Ctrl+R", action: qsTr("Make another like it") },
                     { keys: "Ctrl+E", action: qsTr("Change it: say what should change") },
+                    { keys: "Ctrl+U", action: qsTr("Upscale it") },
                     { keys: "Ctrl+N", action: qsTr("Start a new generation") },
                     { keys: "Ctrl+O", action: qsTr("Start from a picture of your own") },
                     { keys: "Ctrl+1 2 3", action: qsTr("Screen, square or portrait") },

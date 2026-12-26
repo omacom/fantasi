@@ -9,6 +9,7 @@
         <file alias="Aurora.qml">Aurora.qml</file>
         <file alias="skill.md">skill.md</file>
         <file alias="icons/change.svg">icons/change.svg</file>
+        <file alias="icons/upscale.svg">icons/upscale.svg</file>
         <file alias="icons/copy.svg">icons/copy.svg</file>
         <file alias="icons/save.svg">icons/save.svg</file>
         <file alias="icons/delete.svg">icons/delete.svg</file>

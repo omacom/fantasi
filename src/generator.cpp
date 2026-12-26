@@ -91,6 +91,7 @@ Generator::Generator(Models *models, const QString &folder, const QString &music
             fetchDefaults();
     };
     connect(m_models, &Models::changed, this, follow);
+    connect(m_models, &Models::changed, this, &Generator::sendUpscale);
     follow();
 }
 
@@ -261,6 +262,7 @@ void Generator::generate(const QString &prompt, int width, int height, int steps
 }
 
 void Generator::submit(const QString &path, const QJsonObject &body) {
+    m_name.clear();
     QNetworkReply *reply = sendJob("POST", path, body);
     connect(reply, &QNetworkReply::finished, this, [this, reply] {
         reply->deleteLater();
@@ -506,9 +508,111 @@ QByteArray Generator::songWave(const QByteArray &samples) {
     return wave;
 }
 
+void Generator::upscale(const QString &url) {
+    const QString path = QUrl(url).toLocalFile();
+    if (busy() || path.isEmpty())
+        return;
+    m_upscaleSource = path;
+    m_upscalerWoken = false;
+    m_name = QFileInfo(path).completeBaseName() + "-upscaled";
+    m_pending.clear();
+    m_unposted.clear();
+    m_error.clear();
+    m_submitting = true;
+    m_video = false;
+    m_song = false;
+    m_step = 0;
+    m_totalSteps = 0;
+    m_previews.clear();
+    m_locker = std::make_unique<QEventLoopLocker>();
+    emit changed();
+    sendUpscale();
+}
+
+void Generator::sendUpscale() {
+    if (!upscaling() || m_upscaleReply || m_models->working())
+        return;
+    const Models::Upscaler upscaler = m_models->upscaler();
+    if (upscaler.state != "ready") {
+        if (!m_upscalerWoken && upscaler.state != "starting" && upscaler.state != "installing") {
+            m_upscalerWoken = true;
+            m_stage = upscaler.state == "installed" ? "starting" : "installing";
+            m_models->wakeUpscaler();
+        } else if (upscaler.id.isEmpty() || upscaler.state == "failed" || (m_upscalerWoken && !m_models->error().isEmpty())) {
+            // The models say themselves why one didn't start.
+            finish(upscaler.error);
+            return;
+        } else if (upscaler.state == "starting" || upscaler.state == "installing") {
+            m_stage = upscaler.state;
+        }
+        emit changed();
+        return;
+    }
+
+    QFile file(m_upscaleSource);
+    const QByteArray source = file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+    if (source.isEmpty()) {
+        finish(tr("Couldn't read the image to start from"));
+        return;
+    }
+    QNetworkRequest outgoing(QUrl(upscaler.endpoint + "/images/upscale?format=png"));
+    outgoing.setRawHeader("Authorization", "Bearer " + m_models->keyFor(upscaler.id));
+    outgoing.setHeader(QNetworkRequest::ContentTypeHeader, "application/octet-stream");
+    // It answers only once the whole picture is done.
+    outgoing.setTransferTimeout(10 * 60 * 1000);
+    QNetworkReply *reply = m_network.post(outgoing, source);
+    m_upscaleReply = reply;
+    connect(reply, &QNetworkReply::finished, this, [this, reply, source] {
+        reply->deleteLater();
+        // Cancelled, and over already.
+        if (reply != m_upscaleReply)
+            return;
+        const QByteArray answer = reply->readAll();
+        if (reply->error() != QNetworkReply::NoError) {
+            const QString said = errorText(QJsonDocument::fromJson(answer).object());
+            finish(!said.isEmpty() ? said : tr("The image model stopped answering: %1").arg(reply->errorString()));
+            return;
+        }
+        m_pending = withTextOf(answer, source);
+        QSettings().setValue("durations/" + m_durationKey, m_clock.elapsed() / 1000.0);
+        finish(save() ? QString() : m_error);
+    });
+    m_stage = "upscaling";
+    const QSize size = QImageReader(m_upscaleSource).size();
+    startClock(QString("%1/upscale/%2x%3").arg(upscaler.id).arg(size.width()).arg(size.height()));
+    emit changed();
+}
+
+QByteArray Generator::withTextOf(const QByteArray &png, const QByteArray &source) {
+    static const QByteArray signature("\x89PNG\r\n\x1a\n", 8);
+    // The signature and the header chunk, which comes first.
+    constexpr qsizetype head = 8 + 25;
+    if (!png.startsWith(signature) || !source.startsWith(signature) || png.size() < head)
+        return png;
+    QByteArray text;
+    for (qsizetype at = 8; at + 12 <= source.size();) {
+        const qsizetype size = qsizetype(qFromBigEndian<quint32>(source.constData() + at)) + 12;
+        const QByteArray type = source.mid(at + 4, 4);
+        if (type == "IDAT" || at + size > source.size())
+            break;
+        // Whole chunks, each with the checksum it came with.
+        if (type == "tEXt" || type == "zTXt" || type == "iTXt")
+            text += source.mid(at, size);
+        at += size;
+    }
+    return png.left(head) + text + png.mid(head);
+}
+
 void Generator::cancel() {
     if (!busy() || m_cancelling)
         return;
+    if (upscaling()) {
+        QNetworkReply *reply = m_upscaleReply;
+        finish();
+        if (reply)
+            reply->abort();
+        return;
+    }
     m_cancelling = true;
     // The server stops at its next checkpoint; the job is followed until it
     // says it has, since it may finish first.
@@ -618,6 +722,8 @@ void Generator::finish(const QString &error) {
     m_clock.invalidate();
     m_job.clear();
     m_submitting = false;
+    m_upscaleSource.clear();
+    m_upscaleReply.clear();
     m_cancelling = false;
     m_stage.clear();
     m_jobOrigin.clear();
@@ -660,7 +766,7 @@ bool Generator::save() {
     }
     // A temporary file is private; the image is as readable as a new file.
     temporary.setPermissions(newFilePermissions());
-    const QString base = fileName(m_prompt, QDateTime::currentDateTime());
+    const QString base = m_name.isEmpty() ? fileName(m_prompt, QDateTime::currentDateTime()) : m_name;
     for (int n = 1; n < 1000; ++n) {
         const QString stem = base + (n == 1 ? QString() : "-" + QString::number(n));
         const QString path = folder + "/" + stem + extension;

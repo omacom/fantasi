@@ -1500,6 +1500,91 @@ private slots:
         QCoreApplication::removeTranslator(&translator);
     }
 
+    void theUpscalerIsARunningOneThenOneThatCanStart() {
+        const QJsonArray list = jsonArray(q("[{'id': 'esrgan', 'kind': 'upscale', 'name': 'ESRGAN', 'available': true}]"));
+        QCOMPARE(Models::upscalerFrom({}, {}).id, QString());
+        QCOMPARE(Models::upscalerFrom({}, list).state, QString("offer"));
+        const QJsonObject stopped = json(q("{'esrgan': {'kind': 'upscale', 'name': 'ESRGAN', 'unit': 'inactive'}}"));
+        QCOMPARE(Models::upscalerFrom(stopped, list).state, QString("installed"));
+        // A paired host's running one goes before starting this machine's.
+        QJsonObject paired = stopped;
+        paired.insert("box/esrgan", json(q("{'kind': 'upscale', 'name': 'ESRGAN', 'unit': 'active', 'host': 'box'}")));
+        QCOMPARE(Models::upscalerFrom(paired, list).id, QString("box/esrgan"));
+        const QJsonObject failed = json(q("{'esrgan': {'kind': 'upscale', 'unit': 'installing', 'error': 'No room'}}"));
+        QCOMPARE(Models::upscalerFrom(failed, list).state, QString("failed"));
+    }
+
+    void generatorStartsTheUpscalerAndSavesTheLargerPictureWithItsPrompt() {
+        QTemporaryDir dir;
+        FakeServer server;
+        server.answer = [&](const QString &method, const QString &path) -> QPair<int, QByteArray> {
+            if (method == "POST" && path == "/v1/images/upscale?format=png")
+                return {200, png(32)};
+            return {404, "{}"};
+        };
+        const QString state = dir.path() + "/state", out = dir.path() + "/out";
+        QDir().mkpath(state);
+        QDir().mkpath(out);
+        const auto status = [&](const QString &unit) {
+            return QJsonDocument(QJsonObject{{"models", QJsonObject{{"esrgan", QJsonObject{
+                {"kind", "upscale"}, {"name", "ESRGAN"}, {"unit", unit}, {"endpoint", server.origin() + "/v1"}}}}}}).toJson();
+        };
+        write(state + "/status.json", status("inactive"));
+        write(state + "/running.json", status("active"));
+        write(state + "/list.json", "[]");
+        write(state + "/key", "secret\n");
+        // An engine whose start brings the model up.
+        const QString engine = dir.path() + "/omarchy-models";
+        write(engine, "#!/bin/bash\n[[ $1 == start ]] || exit 0\necho \"$@\" >> '" + dir.path().toUtf8() + "/calls'\ncp '"
+                          + state.toUtf8() + "/running.json' '" + state.toUtf8() + "/status.json'\n");
+        QFile::setPermissions(engine, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+        QImage small(8, 8, QImage::Format_RGB32);
+        small.fill(Qt::darkCyan);
+        small.setText("parameters", "a lake");
+        QVERIFY(small.save(out + "/lake.png"));
+
+        Models models(state, state + "/key", engine);
+        Generator generator(&models, out);
+        QVERIFY(models.canUpscale());
+        QSignalSpy saved(&generator, &Generator::saved);
+        generator.upscale(QUrl::fromLocalFile(out + "/lake.png").toString());
+        QVERIFY(generator.upscaling());
+        QCOMPARE(generator.stage(), QString("starting"));
+        QTRY_COMPARE_WITH_TIMEOUT(saved.size(), 1, 10000);
+        QVERIFY(!generator.busy());
+        QCOMPARE(generator.error(), QString());
+        QCOMPARE(lines(dir.path() + "/calls"), 1);
+
+        const QString larger = out + "/lake-upscaled.png";
+        QCOMPARE(saved.first().first().toString(), larger);
+        QCOMPARE(generator.image(), QUrl::fromLocalFile(larger).toString());
+        QCOMPARE(QImage(larger).size(), QSize(32, 32));
+        QCOMPARE(History::readEntry(larger).prompt, QString("a lake"));
+        QVERIFY(QFileInfo::exists(out + "/lake.png"));
+    }
+
+    void generatorSaysWhyAPictureWasntUpscaledAndCanBeStopped() {
+        QTemporaryDir dir;
+        FakeServer server;
+        server.answer = [&](const QString &, const QString &) -> QPair<int, QByteArray> { return {400, q("{'error': 'Too large'}")}; };
+        write(dir.path() + "/status.json", QJsonDocument(QJsonObject{{"models", QJsonObject{{"esrgan", QJsonObject{
+            {"kind", "upscale"}, {"unit", "active"}, {"endpoint", server.origin() + "/v1"}}}}}}).toJson());
+        write(dir.path() + "/lake.png", png());
+        Models models(dir.path(), dir.path() + "/key", "/bin/true");
+        Generator generator(&models, dir.path() + "/out");
+        const QString lake = QUrl::fromLocalFile(dir.path() + "/lake.png").toString();
+        generator.upscale(lake);
+        QTRY_COMPARE(generator.error(), QString("Too large"));
+        QVERIFY(!generator.busy());
+
+        generator.upscale(lake);
+        generator.cancel();
+        QVERIFY(!generator.busy());
+        QTest::qWait(200);
+        QCOMPARE(generator.error(), QString());
+        QVERIFY(!QFileInfo::exists(dir.path() + "/out"));
+    }
+
     void generatorEstimatesTheTimeLeftFromTheLastOneLikeIt() {
         // From nothing remembered, even when a run before stopped halfway.
         QSettings().remove("durations");
