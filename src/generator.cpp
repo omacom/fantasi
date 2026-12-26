@@ -92,6 +92,9 @@ Generator::Generator(Models *models, const QString &folder, const QString &music
     };
     connect(m_models, &Models::changed, this, follow);
     connect(m_models, &Models::changed, this, &Generator::sendUpscale);
+    m_upscalerWait.setSingleShot(true);
+    m_upscalerWait.setInterval(upscalerWaitMs);
+    connect(&m_upscalerWait, &QTimer::timeout, this, [this] { finish(tr("The model couldn't be started")); });
     follow();
 }
 
@@ -544,11 +547,15 @@ void Generator::sendUpscale() {
             return;
         } else if (upscaler.state == "starting" || upscaler.state == "installing") {
             m_stage = upscaler.state;
+            m_upscalerWait.stop();
+        } else if (!m_upscalerWait.isActive()) {
+            m_upscalerWait.start();
         }
         emit changed();
         return;
     }
 
+    m_upscalerWait.stop();
     QFile file(m_upscaleSource);
     const QByteArray source = file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
     if (source.isEmpty()) {
@@ -724,6 +731,7 @@ void Generator::finish(const QString &error) {
     m_submitting = false;
     m_upscaleSource.clear();
     m_upscaleReply.clear();
+    m_upscalerWait.stop();
     m_cancelling = false;
     m_stage.clear();
     m_jobOrigin.clear();

@@ -1583,6 +1583,13 @@ private slots:
         QTest::qWait(200);
         QCOMPARE(generator.error(), QString());
         QVERIFY(!QFileInfo::exists(dir.path() + "/out"));
+
+        // An engine that says it started one, which never comes up.
+        write(dir.path() + "/status.json", q("{'models': {'esrgan': {'kind': 'upscale', 'unit': 'inactive'}}}"));
+        QTRY_COMPARE(models.upscaler().state, QString("installed"));
+        generator.upscale(lake);
+        QTRY_VERIFY_WITH_TIMEOUT(!generator.busy(), Generator::upscalerWaitMs + 5000);
+        QCOMPARE(generator.error(), QString("The model couldn't be started"));
     }
 
     void generatorEstimatesTheTimeLeftFromTheLastOneLikeIt() {
@@ -1956,6 +1963,58 @@ private slots:
             }
         }
         QVERIFY2(problems.isEmpty(), qPrintable(problems.join('\n')));
+    }
+
+    void upscalingIsForAFinishedPictureAndLeavesTheDraftAlone() {
+        QTemporaryDir dir;
+        Translator translator(dir.path() + "/language");
+        QCoreApplication::installTranslator(&translator);
+        Theme theme(dir.path());
+        FakeServer server;
+        server.answer = [&](const QString &, const QString &path) -> QPair<int, QByteArray> {
+            return path.contains("upscale") ? qMakePair(200, png(64)) : qMakePair(404, QByteArray("{}"));
+        };
+        const QString state = dir.path() + "/state", out = dir.path() + "/out";
+        readyEngine(state, server.origin());
+        QJsonObject status = readCatalog(state + "/status.json"), models = status.value("models").toObject();
+        models.insert("esrgan", QJsonObject{{"kind", "upscale"}, {"unit", "active"}, {"endpoint", server.origin() + "/v1"}});
+        status.insert("models", models);
+        write(state + "/status.json", QJsonDocument(status).toJson());
+        QDir().mkpath(out);
+        write(out + "/a-lake.png", png(16));
+        Backend backend({state, state + "/key", "/bin/true", out, "/bin/true", {}});
+
+        QQmlApplicationEngine engine;
+        engine.rootContext()->setContextProperty("translator", &translator);
+        engine.rootContext()->setContextProperty("theme", &theme);
+        engine.rootContext()->setContextProperty("backend", &backend);
+        engine.load(QUrl("qrc:/Main.qml"));
+        QVERIFY(!engine.rootObjects().isEmpty());
+        auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        window->requestActivate();
+        QVERIFY(QTest::qWaitForWindowActive(window));
+        auto *prompt = item(window->contentItem(), "prompt");
+        QTRY_COMPARE(backend.history()->count(), 1);
+        QTest::keyClick(window, Qt::Key_Down);
+        QTRY_VERIFY(window->property("canUpscale").toBool());
+
+        // While a change to the picture is being written, it isn't offered.
+        QTest::keyClick(window, Qt::Key_E, Qt::ControlModifier);
+        QVERIFY(!window->property("canUpscale").toBool());
+        QTest::keyClick(window, Qt::Key_U, Qt::ControlModifier);
+        QVERIFY(!backend.generator()->busy());
+        QTest::keyClick(window, Qt::Key_Escape);
+
+        // What's typed while it works is still there after.
+        QTest::keyClick(window, Qt::Key_U, Qt::ControlModifier);
+        QVERIFY(backend.generator()->upscaling());
+        prompt->setProperty("text", "a hill");
+        QTRY_VERIFY(!backend.generator()->busy());
+        QVERIFY(backend.generator()->image().endsWith("/a-lake-upscaled.png"));
+        QCOMPARE(prompt->property("text").toString(), QString("a hill"));
+        QVERIFY(window->property("composing").toBool());
+        QVERIFY(!window->property("canUpscale").toBool());
     }
 
     void fShowsTheFrameFullScreenAndArrowsMoveThroughTheHistory() {

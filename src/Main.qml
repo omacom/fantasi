@@ -101,7 +101,7 @@ ApplicationWindow {
     // What only an image takes: being changed.
     readonly property bool showingImage: shownFile !== "" && !showingClip && !showingSong
     // Once is enough: four times the size again would be too big to use.
-    readonly property bool canUpscale: showingImage && models.canUpscale && !generator.busy && !/-upscaled(-\d+)?\.png$/.test(shownFile)
+    readonly property bool canUpscale: choosing && showingImage && models.canUpscale && !/-upscaled(-\d+)?\.png$/.test(shownFile)
     // The player loads with the first clip shown, and stays; a song's too.
     property bool playerWanted: false
     onShowingClipChanged: if (showingClip) playerWanted = true
@@ -344,7 +344,10 @@ ApplicationWindow {
         // finishes is the next one to change.
         function onSaved() {
             historyList.currentIndex = 0
-            if (prompt.text !== win.sentPrompt) {
+            // Upscaling took nothing from the prompt: what's typed meanwhile stays.
+            if (generator.upscaling)
+                win.composing = prompt.text !== ""
+            else if (prompt.text !== win.sentPrompt) {
                 // The next one is already being typed: a change goes on
                 // from the image just made.
                 if (win.changing)

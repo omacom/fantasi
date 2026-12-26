@@ -124,6 +124,8 @@ public:
     // or setting that up first, and saves it beside the images as
     // `<name>-upscaled.png` with the prompt it was made from.
     Q_INVOKABLE void upscale(const QString &url);
+    // How long an upscaler asked to start may show no sign of it.
+    static constexpr int upscalerWaitMs = 10000;
     // A PNG with the text another one carries, which is where the prompt is.
     static QByteArray withTextOf(const QByteArray &png, const QByteArray &source);
 
@@ -221,6 +223,8 @@ private:
     QString m_upscaleSource;
     QPointer<QNetworkReply> m_upscaleReply;
     bool m_upscalerWoken = false;
+    // Runs while the upscaler was asked to start and shows no sign of it.
+    QTimer m_upscalerWait;
     // The name to save by, when it isn't the time and the prompt.
     QString m_name;
     QByteArray m_pending;
