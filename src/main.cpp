@@ -30,6 +30,10 @@ int main(int argc, char *argv[]) {
     // effects, which Wayland doesn't, and without it no tooltip ever shows.
     qputenv("QT_QUICK_CONTROLS_HOVER_ENABLED", "1");
 
+    // Fantasi sets its own style, fonts and colors; the session's platform theme
+    // (qtengine on Omarchy) would only add QtWidgets, KF6 and a portal read.
+    qputenv("QT_QPA_PLATFORMTHEME", "generic");
+
     QGuiApplication app(argc, argv);
     app.setApplicationName("fantasi");
     // Settings (the model used last) live in ~/.config/fantasi/.

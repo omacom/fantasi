@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QColor>
+#include <QDateTime>
 #include <QFileSystemWatcher>
 #include <QHash>
 #include <QLocalSocket>
@@ -10,7 +11,7 @@
 #include <QVariantMap>
 
 // Follows the Omarchy theme live: its whole palette, whether it is light or
-// dark, and Hyprland's window rounding as radius.
+// dark, Hyprland's window rounding as radius, and Omarchy's font and text size.
 class Theme : public QObject {
     Q_OBJECT
     Q_PROPERTY(QColor accent READ accent NOTIFY changed)
@@ -22,6 +23,10 @@ class Theme : public QObject {
     Q_PROPERTY(QColor inactiveBorder READ inactiveBorder NOTIFY changed)
     Q_PROPERTY(bool light READ light NOTIFY changed)
     Q_PROPERTY(int radius READ radius NOTIFY changed)
+    // fontconfig's monospace, which `omarchy font set` points at, and the
+    // `[font] base-size` in shell.toml, in pixels.
+    Q_PROPERTY(QString fontFamily READ fontFamily NOTIFY changed)
+    Q_PROPERTY(int textSize READ textSize NOTIFY changed)
 
 public:
     // Tests pass a temp directory, a fake hyprctl, and their own event socket.
@@ -37,12 +42,16 @@ public:
     QVariantMap colors() const;
     bool light() const { return m_light; }
     int radius() const { return m_radius; }
+    QString fontFamily() const { return m_fontFamily; }
+    int textSize() const { return m_textSize; }
 
     struct Palette {
         QHash<QString, QColor> colors;
         bool light = false;
     };
     static Palette readThemeColors(const QString &path);
+    // `base-size` under `[font]` in a shell.toml, or 0 when it isn't set.
+    static int readBaseSize(const QString &path);
 
 signals:
     void changed();
@@ -53,8 +62,12 @@ private:
     void refreshRounding();
 
     QString m_directory;
+    QString m_shellConfig;
     QHash<QString, QColor> m_colors;
     bool m_light = false;
+    QString m_fontFamily;
+    QDateTime m_fontsConf;
+    int m_textSize = 0;
     QFileSystemWatcher m_watcher;
     QTimer m_debounce;
     QString m_hyprctl;
