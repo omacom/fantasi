@@ -1748,48 +1748,78 @@ ApplicationWindow {
         anchors.centerIn: Overlay.overlay
         modal: true
         focus: true
+        onClosed: if (win.choosing) win.contentItem.forceActiveFocus()
         padding: 24
+        height: Math.min(implicitHeight, win.height - 24)
+        // What each does wraps beside its keys where the window is narrow.
+        readonly property bool narrow: win.width < 480
+        readonly property real room: win.width - 24 - 2 * padding
         background: Rectangle {
             color: theme.background
             border.color: win.line
             radius: theme.radius
         }
 
-        ColumnLayout {
-            spacing: 8
-            LayoutMirroring.enabled: win.rightToLeft
-            LayoutMirroring.childrenInherit: true
+        contentItem: Flickable {
+            implicitWidth: helpKeys.implicitWidth
+            implicitHeight: helpKeys.implicitHeight
+            contentHeight: helpKeys.implicitHeight
+            clip: true
+            focus: true
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar {}
+            function scroll(by) { contentY = Math.max(0, Math.min(contentHeight - height, contentY + by)) }
+            Keys.onUpPressed: scroll(-40)
+            Keys.onDownPressed: scroll(40)
+            Keys.onPressed: event => {
+                if (event.key === Qt.Key_PageUp) { scroll(-height * 0.9); event.accepted = true }
+                else if (event.key === Qt.Key_PageDown) { scroll(height * 0.9); event.accepted = true }
+            }
 
-            Repeater {
-                model: [
-                    { keys: "Enter", action: qsTr("Make the image") },
-                    { keys: "Esc", action: qsTr("Stop making it, or go back to a new image") },
-                    { keys: "Ctrl+R", action: qsTr("Make another like it") },
-                    { keys: "Ctrl+E", action: qsTr("Change it: say what should change") },
-                    { keys: "Ctrl+U", action: qsTr("Upscale it") },
-                    { keys: "Ctrl+N", action: qsTr("Start a new generation") },
-                    { keys: "Ctrl+O", action: qsTr("Start from a picture of your own") },
-                    { keys: "Ctrl+1 2 3", action: qsTr("Screen, square or portrait") },
-                    { keys: "Ctrl+B", action: qsTr("Show or hide the history") },
-                    { keys: "Ctrl+M", action: qsTr("All models") },
-                    { keys: "Ctrl+Shift+C", action: qsTr("Copy it") },
-                    { keys: "Ctrl+S", action: qsTr("Save a copy somewhere else") },
-                    { keys: "↑ ↓", action: qsTr("Move through the history") },
-                    { keys: "F", action: qsTr("Show it full screen") },
-                    { keys: "Delete", action: qsTr("Delete it") },
-                    { keys: "F1", action: qsTr("Show or hide the shortcuts") },
-                    { keys: "Ctrl+Q", action: qsTr("Quit") }
-                ]
-                delegate: RowLayout {
-                    required property var modelData
-                    spacing: 24
-                    Label {
-                        Layout.preferredWidth: 120
-                        text: modelData.keys
-                        color: theme.accent
-                        font.bold: true
+            ColumnLayout {
+                id: helpKeys
+                spacing: 8
+                LayoutMirroring.enabled: win.rightToLeft
+                LayoutMirroring.childrenInherit: true
+
+                Repeater {
+                    model: [
+                        { keys: "Enter", action: qsTr("Make the image") },
+                        { keys: "Esc", action: qsTr("Stop making it, or go back to a new image") },
+                        { keys: "Ctrl+R", action: qsTr("Make another like it") },
+                        { keys: "Ctrl+E", action: qsTr("Change it: say what should change") },
+                        { keys: "Ctrl+U", action: qsTr("Upscale it") },
+                        { keys: "Ctrl+N", action: qsTr("Start a new generation") },
+                        { keys: "Ctrl+O", action: qsTr("Start from a picture of your own") },
+                        { keys: "Ctrl+1 2 3", action: qsTr("Screen, square or portrait") },
+                        { keys: "Ctrl+B", action: qsTr("Show or hide the history") },
+                        { keys: "Ctrl+M", action: qsTr("All models") },
+                        { keys: "Ctrl+Shift+C", action: qsTr("Copy it") },
+                        { keys: "Ctrl+S", action: qsTr("Save a copy somewhere else") },
+                        { keys: "↑ ↓", action: qsTr("Move through the history") },
+                        { keys: "F", action: qsTr("Show it full screen") },
+                        { keys: "Delete", action: qsTr("Delete it") },
+                        { keys: "F1", action: qsTr("Show or hide the shortcuts") },
+                        { keys: "Ctrl+Q", action: qsTr("Quit") }
+                    ]
+                    delegate: RowLayout {
+                        required property var modelData
+                        spacing: help.narrow ? 12 : 24
+                        Label {
+                            id: keyLabel
+                            Layout.preferredWidth: help.narrow ? 100 : 120
+                            Layout.alignment: Qt.AlignTop
+                            text: modelData.keys
+                            color: theme.accent
+                            font.bold: true
+                        }
+                        Label {
+                            objectName: "help-" + modelData.keys
+                            Layout.maximumWidth: help.room - keyLabel.Layout.preferredWidth - parent.spacing
+                            text: modelData.action
+                            wrapMode: Text.Wrap
+                        }
                     }
-                    Label { text: modelData.action }
                 }
             }
         }

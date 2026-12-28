@@ -2162,12 +2162,31 @@ private slots:
         QMetaObject::invokeMethod(shape, "clicked");
         QCOMPARE(shape->property("current").toMap().value("name").toString(), QString("Screen"));
 
+        // A compositor can tile the window below its requested minimum.
+        const auto size = window->size();
+        window->resize(240, 368);
         auto *help = window->findChild<QObject *>("help");
         QTest::keyClick(window, Qt::Key_F1);
         QTRY_VERIFY(help->property("opened").toBool());
+        QVERIFY(help->property("width").toReal() <= window->width());
+        auto *shortcuts = help->property("contentItem").value<QQuickItem *>();
+        auto *description = item(shortcuts, "help-Ctrl+N");
+        QVERIFY(description);
+        QVERIFY(description->property("contentWidth").toReal() <= description->width());
+        QTest::keyClick(window, Qt::Key_PageDown);
+        QVERIFY(shortcuts->property("contentY").toReal() > 0);
+        QTest::keyClick(window, Qt::Key_PageUp);
+        QCOMPARE(shortcuts->property("contentY").toReal(), 0);
+        const auto image = backend.generator()->image();
+        QTest::keyClick(window, Qt::Key_Down);
+        QVERIFY(shortcuts->property("contentY").toReal() > 0);
+        QCOMPARE(backend.generator()->image(), image);
+        QTest::keyClick(window, Qt::Key_Up);
+        QCOMPARE(shortcuts->property("contentY").toReal(), 0);
         // A Material popup animates out: `opened` drops at once, `visible` after.
         QTest::keyClick(window, Qt::Key_Escape);
         QTRY_VERIFY(!help->property("visible").toBool());
+        window->resize(size);
 
         // A picked image offers what's next; a new one empties the prompt
         // and the frame; Esc goes back to the image.
@@ -2228,6 +2247,11 @@ private slots:
         QVERIFY(!trash->property("opened").toBool());
         QTest::keyClick(window, Qt::Key_Escape);
         QTRY_VERIFY(nextBar->isVisible());
+        // Delete still reaches the picture after the shortcuts were open.
+        QTest::keyClick(window, Qt::Key_F1);
+        QTRY_VERIFY(help->property("opened").toBool());
+        QTest::keyClick(window, Qt::Key_Escape);
+        QTRY_VERIFY(!help->property("visible").toBool());
         QTest::keyClick(window, Qt::Key_Delete);
         QTRY_VERIFY(trash->property("opened").toBool());
         QTest::keyClick(window, Qt::Key_Escape);
