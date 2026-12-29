@@ -106,6 +106,7 @@
   "Video": "Video",
   "Pictures from a prompt, or changes to your own": "Pildid kirjelduse põhjal või muudatused sinu omadele",
   "Songs with vocals, from a style and lyrics": "Lauldud laulud stiili ja sõnade põhjal",
+  "Instrumental music, from a description": "Instrumentaalmuusika kirjelduse põhjal",
   "Clips with sound, from a prompt or a picture": "Heliga klipid kirjelduse või pildi põhjal",
   "Memory": "Mälu",
   "Download %1": "Laadi alla %1",
@@ -158,5 +159,9 @@
   "Updating…": "Uuendamine…",
   "Use": "Kasuta",
   "Remove %1 and free about %2?": "Eemaldada %1 ja vabastada umbes %2?",
-  "Couldn't reach the internet. Check the connection and try again.": "Internetiga ei saanud ühendust. Kontrolli ühendust ja proovi uuesti."
+  "Couldn't reach the internet. Check the connection and try again.": "Internetiga ei saanud ühendust. Kontrolli ühendust ja proovi uuesti.",
+  "%1 GB VRAM free of %2 GB": "%1 GB VRAM-i vaba %2 GB-st",
+  "Needs %1 GB VRAM (%2 GB is free)": "Vajab %1 GB VRAM-i (%2 GB on vaba)",
+  "Using %1 GB VRAM": "Kasutab %1 GB VRAM-i",
+  "VRAM": "VRAM"
 }

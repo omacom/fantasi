@@ -106,6 +106,7 @@
   "Video": "Vídeo",
   "Pictures from a prompt, or changes to your own": "Imagens a partir de uma descrição, ou mudanças nas suas",
   "Songs with vocals, from a style and lyrics": "Músicas com vocais, a partir de um estilo e uma letra",
+  "Instrumental music, from a description": "Música instrumental, a partir de uma descrição",
   "Clips with sound, from a prompt or a picture": "Clipes com som, a partir de uma descrição ou imagem",
   "Memory": "Memória",
   "Download %1": "Baixar %1",
@@ -159,5 +160,9 @@
   "Updating…": "Atualizando…",
   "Use": "Usar",
   "Remove %1 and free about %2?": "Remover %1 e liberar cerca de %2?",
-  "Couldn't reach the internet. Check the connection and try again.": "Não foi possível acessar a internet. Verifique a conexão e tente novamente."
+  "Couldn't reach the internet. Check the connection and try again.": "Não foi possível acessar a internet. Verifique a conexão e tente novamente.",
+  "%1 GB VRAM free of %2 GB": "%1 GB de VRAM livres de %2 GB",
+  "Needs %1 GB VRAM (%2 GB is free)": "Precisa de %1 GB de VRAM (%2 GB livres)",
+  "Using %1 GB VRAM": "Usando %1 GB de VRAM",
+  "VRAM": "VRAM"
 }

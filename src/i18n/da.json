@@ -106,6 +106,7 @@
   "Video": "Video",
   "Pictures from a prompt, or changes to your own": "Billeder ud fra en beskrivelse, eller ændringer af dine egne",
   "Songs with vocals, from a style and lyrics": "Sange med vokal ud fra en stil og en tekst",
+  "Instrumental music, from a description": "Instrumentalmusik ud fra en beskrivelse",
   "Clips with sound, from a prompt or a picture": "Klip med lyd ud fra en beskrivelse eller et billede",
   "Memory": "Hukommelse",
   "Download %1": "Download %1",
@@ -158,5 +159,9 @@
   "Updating…": "Opdaterer…",
   "Use": "Brug",
   "Remove %1 and free about %2?": "Fjern %1 og frigør omkring %2?",
-  "Couldn't reach the internet. Check the connection and try again.": "Kunne ikke nå internettet. Tjek forbindelsen, og prøv igen."
+  "Couldn't reach the internet. Check the connection and try again.": "Kunne ikke nå internettet. Tjek forbindelsen, og prøv igen.",
+  "%1 GB VRAM free of %2 GB": "%1 GB VRAM ledig af %2 GB",
+  "Needs %1 GB VRAM (%2 GB is free)": "Kræver %1 GB VRAM (%2 GB er ledig)",
+  "Using %1 GB VRAM": "Bruger %1 GB VRAM",
+  "VRAM": "VRAM"
 }

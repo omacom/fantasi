@@ -106,6 +106,7 @@
   "Video": "Videó",
   "Pictures from a prompt, or changes to your own": "Képek leírásból, vagy a saját képeid módosítása",
   "Songs with vocals, from a style and lyrics": "Énekes dalok stílusból és dalszövegből",
+  "Instrumental music, from a description": "Instrumentális zene leírásból",
   "Clips with sound, from a prompt or a picture": "Hangos klipek leírásból vagy képből",
   "Memory": "Memória",
   "Download %1": "%1 letöltése",
@@ -158,5 +159,9 @@
   "Updating…": "Frissítés…",
   "Use": "Használat",
   "Remove %1 and free about %2?": "Eltávolítod: %1, és felszabadítasz kb. %2-ot?",
-  "Couldn't reach the internet. Check the connection and try again.": "Nem sikerült elérni az internetet. Ellenőrizd a kapcsolatot, és próbáld újra."
+  "Couldn't reach the internet. Check the connection and try again.": "Nem sikerült elérni az internetet. Ellenőrizd a kapcsolatot, és próbáld újra.",
+  "%1 GB VRAM free of %2 GB": "%1 GB VRAM szabad %2 GB-ból",
+  "Needs %1 GB VRAM (%2 GB is free)": "%1 GB VRAM kell (%2 GB szabad)",
+  "Using %1 GB VRAM": "%1 GB VRAM-ot használ",
+  "VRAM": "VRAM"
 }

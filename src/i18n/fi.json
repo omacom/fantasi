@@ -106,6 +106,7 @@
   "Video": "Video",
   "Pictures from a prompt, or changes to your own": "Kuvia kuvauksesta tai muutoksia omiisi",
   "Songs with vocals, from a style and lyrics": "Laulettuja kappaleita tyylin ja sanojen pohjalta",
+  "Instrumental music, from a description": "Instrumentaalimusiikkia kuvauksen pohjalta",
   "Clips with sound, from a prompt or a picture": "Äänellisiä leikkeitä kuvauksesta tai kuvasta",
   "Memory": "Muisti",
   "Download %1": "Lataa %1",
@@ -158,5 +159,9 @@
   "Updating…": "Päivitetään…",
   "Use": "Käytä",
   "Remove %1 and free about %2?": "Poistetaanko %1 ja vapautetaanko noin %2?",
-  "Couldn't reach the internet. Check the connection and try again.": "Internetiin ei saatu yhteyttä. Tarkista yhteys ja yritä uudelleen."
+  "Couldn't reach the internet. Check the connection and try again.": "Internetiin ei saatu yhteyttä. Tarkista yhteys ja yritä uudelleen.",
+  "%1 GB VRAM free of %2 GB": "%1 GB VRAM-muistia vapaana (yht. %2 GB)",
+  "Needs %1 GB VRAM (%2 GB is free)": "Tarvitsee %1 GB VRAM-muistia (%2 GB vapaana)",
+  "Using %1 GB VRAM": "Käyttää %1 GB VRAM-muistia",
+  "VRAM": "VRAM"
 }

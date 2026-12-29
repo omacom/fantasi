@@ -106,6 +106,7 @@
   "Video": "Video",
   "Pictures from a prompt, or changes to your own": "Mga larawan mula sa isang paglalarawan, o pagbabago sa sarili mo",
   "Songs with vocals, from a style and lyrics": "Mga kantang may boses, mula sa isang istilo at lyrics",
+  "Instrumental music, from a description": "Instrumental na musika, mula sa isang paglalarawan",
   "Clips with sound, from a prompt or a picture": "Mga clip na may tunog, mula sa isang paglalarawan o larawan",
   "Memory": "Memorya",
   "Download %1": "I-download ang %1",
@@ -158,5 +159,9 @@
   "Updating…": "Ina-update…",
   "Use": "Gamitin",
   "Remove %1 and free about %2?": "Alisin ang %1 at magbakante ng humigit-kumulang %2?",
-  "Couldn't reach the internet. Check the connection and try again.": "Hindi maabot ang internet. Tingnan ang koneksyon at subukang muli."
+  "Couldn't reach the internet. Check the connection and try again.": "Hindi maabot ang internet. Tingnan ang koneksyon at subukang muli.",
+  "%1 GB VRAM free of %2 GB": "%1 GB VRAM ang libre sa %2 GB",
+  "Needs %1 GB VRAM (%2 GB is free)": "Kailangan ng %1 GB VRAM (%2 GB ang libre)",
+  "Using %1 GB VRAM": "Gumagamit ng %1 GB VRAM",
+  "VRAM": "VRAM"
 }

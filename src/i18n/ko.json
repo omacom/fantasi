@@ -106,6 +106,7 @@
   "Video": "동영상",
   "Pictures from a prompt, or changes to your own": "설명으로 이미지를 만들거나 내 이미지를 수정",
   "Songs with vocals, from a style and lyrics": "스타일과 가사로 만드는 보컬 있는 노래",
+  "Instrumental music, from a description": "설명으로 만드는 연주곡",
   "Clips with sound, from a prompt or a picture": "설명이나 이미지로 만드는 소리 있는 클립",
   "Memory": "메모리",
   "Download %1": "%1 다운로드",
@@ -157,5 +158,9 @@
   "Updating…": "업데이트하는 중…",
   "Use": "사용",
   "Remove %1 and free about %2?": "%1을(를) 삭제하고 약 %2를 확보할까요?",
-  "Couldn't reach the internet. Check the connection and try again.": "인터넷에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요."
+  "Couldn't reach the internet. Check the connection and try again.": "인터넷에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.",
+  "%1 GB VRAM free of %2 GB": "VRAM %2 GB 중 %1 GB 사용 가능",
+  "Needs %1 GB VRAM (%2 GB is free)": "%1 GB VRAM 필요 (%2 GB 사용 가능)",
+  "Using %1 GB VRAM": "%1 GB VRAM 사용 중",
+  "VRAM": "VRAM"
 }

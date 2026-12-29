@@ -106,6 +106,7 @@
   "Video": "Video",
   "Pictures from a prompt, or changes to your own": "Attēli pēc apraksta vai jūsu pašu attēlu izmaiņas",
   "Songs with vocals, from a style and lyrics": "Dziesmas ar vokālu pēc stila un vārdiem",
+  "Instrumental music, from a description": "Instrumentāla mūzika pēc apraksta",
   "Clips with sound, from a prompt or a picture": "Klipi ar skaņu pēc apraksta vai attēla",
   "Memory": "Atmiņa",
   "Download %1": "Lejupielādēt %1",
@@ -159,5 +160,9 @@
   "Updating…": "Atjaunina…",
   "Use": "Izmantot",
   "Remove %1 and free about %2?": "Noņemt %1 un atbrīvot aptuveni %2?",
-  "Couldn't reach the internet. Check the connection and try again.": "Neizdevās sasniegt internetu. Pārbaudiet savienojumu un mēģiniet vēlreiz."
+  "Couldn't reach the internet. Check the connection and try again.": "Neizdevās sasniegt internetu. Pārbaudiet savienojumu un mēģiniet vēlreiz.",
+  "%1 GB VRAM free of %2 GB": "%1 GB VRAM brīvi no %2 GB",
+  "Needs %1 GB VRAM (%2 GB is free)": "Nepieciešami %1 GB VRAM (%2 GB ir brīvi)",
+  "Using %1 GB VRAM": "Izmanto %1 GB VRAM",
+  "VRAM": "VRAM"
 }

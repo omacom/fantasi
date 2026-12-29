@@ -106,6 +106,7 @@
   "Video": "影片",
   "Pictures from a prompt, or changes to your own": "根據描述產生圖片，或修改你自己的圖片",
   "Songs with vocals, from a style and lyrics": "根據風格和歌詞產生有人聲的歌曲",
+  "Instrumental music, from a description": "根據描述產生純音樂",
   "Clips with sound, from a prompt or a picture": "根據描述或圖片產生有聲音的短片",
   "Memory": "記憶體",
   "Download %1": "下載 %1",
@@ -157,5 +158,9 @@
   "Updating…": "更新中…",
   "Use": "使用",
   "Remove %1 and free about %2?": "移除 %1 並釋出約 %2？",
-  "Couldn't reach the internet. Check the connection and try again.": "無法連線到網際網路。請檢查連線後再試一次。"
+  "Couldn't reach the internet. Check the connection and try again.": "無法連線到網際網路。請檢查連線後再試一次。",
+  "%1 GB VRAM free of %2 GB": "%2 GB VRAM 中可用 %1 GB",
+  "Needs %1 GB VRAM (%2 GB is free)": "需要 %1 GB VRAM（可用 %2 GB）",
+  "Using %1 GB VRAM": "使用 %1 GB VRAM",
+  "VRAM": "VRAM"
 }

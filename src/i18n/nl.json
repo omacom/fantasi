@@ -106,6 +106,7 @@
   "Video": "Video",
   "Pictures from a prompt, or changes to your own": "Afbeeldingen vanuit een beschrijving, of aanpassingen aan je eigen",
   "Songs with vocals, from a style and lyrics": "Nummers met zang, vanuit een stijl en songtekst",
+  "Instrumental music, from a description": "Instrumentale muziek, vanuit een beschrijving",
   "Clips with sound, from a prompt or a picture": "Clips met geluid, vanuit een beschrijving of afbeelding",
   "Memory": "Geheugen",
   "Download %1": "%1 downloaden",
@@ -158,5 +159,9 @@
   "Updating…": "Bijwerken…",
   "Use": "Gebruiken",
   "Remove %1 and free about %2?": "%1 verwijderen en ongeveer %2 vrijmaken?",
-  "Couldn't reach the internet. Check the connection and try again.": "Kan internet niet bereiken. Controleer de verbinding en probeer het opnieuw."
+  "Couldn't reach the internet. Check the connection and try again.": "Kan internet niet bereiken. Controleer de verbinding en probeer het opnieuw.",
+  "%1 GB VRAM free of %2 GB": "%1 GB VRAM vrij van %2 GB",
+  "Needs %1 GB VRAM (%2 GB is free)": "Heeft %1 GB VRAM nodig (%2 GB is vrij)",
+  "Using %1 GB VRAM": "Gebruikt %1 GB VRAM",
+  "VRAM": "VRAM"
 }

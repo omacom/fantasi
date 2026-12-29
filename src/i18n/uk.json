@@ -106,6 +106,7 @@
   "Video": "Відео",
   "Pictures from a prompt, or changes to your own": "Зображення за описом або зміни у ваших власних",
   "Songs with vocals, from a style and lyrics": "Пісні з вокалом за стилем і текстом",
+  "Instrumental music, from a description": "Інструментальна музика за описом",
   "Clips with sound, from a prompt or a picture": "Кліпи зі звуком за описом або зображенням",
   "Memory": "Пам’ять",
   "Download %1": "Завантажити %1",
@@ -160,5 +161,9 @@
   "Updating…": "Оновлення…",
   "Use": "Використати",
   "Remove %1 and free about %2?": "Видалити %1 і звільнити близько %2?",
-  "Couldn't reach the internet. Check the connection and try again.": "Не вдалося підключитися до інтернету. Перевірте з'єднання та спробуйте ще раз."
+  "Couldn't reach the internet. Check the connection and try again.": "Не вдалося підключитися до інтернету. Перевірте з'єднання та спробуйте ще раз.",
+  "%1 GB VRAM free of %2 GB": "Вільно %1 GB відеопам’яті з %2 GB",
+  "Needs %1 GB VRAM (%2 GB is free)": "Потрібно %1 GB відеопам’яті (вільно %2 GB)",
+  "Using %1 GB VRAM": "Використовує %1 GB відеопам’яті",
+  "VRAM": "Відеопам’ять"
 }

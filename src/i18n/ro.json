@@ -106,6 +106,7 @@
   "Video": "Video",
   "Pictures from a prompt, or changes to your own": "Imagini dintr-o descriere sau modificări ale celor proprii",
   "Songs with vocals, from a style and lyrics": "Melodii cu voce, dintr-un stil și versuri",
+  "Instrumental music, from a description": "Muzică instrumentală, dintr-o descriere",
   "Clips with sound, from a prompt or a picture": "Clipuri cu sunet, dintr-o descriere sau o imagine",
   "Memory": "Memorie",
   "Download %1": "Descarcă %1",
@@ -159,5 +160,9 @@
   "Updating…": "Se actualizează…",
   "Use": "Folosește",
   "Remove %1 and free about %2?": "Elimini %1 și eliberezi aproximativ %2?",
-  "Couldn't reach the internet. Check the connection and try again.": "Internetul nu poate fi accesat. Verifică conexiunea și încearcă din nou."
+  "Couldn't reach the internet. Check the connection and try again.": "Internetul nu poate fi accesat. Verifică conexiunea și încearcă din nou.",
+  "%1 GB VRAM free of %2 GB": "%1 GB VRAM liberi din %2 GB",
+  "Needs %1 GB VRAM (%2 GB is free)": "Necesită %1 GB VRAM (%2 GB liberi)",
+  "Using %1 GB VRAM": "Folosește %1 GB VRAM",
+  "VRAM": "VRAM"
 }

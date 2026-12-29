@@ -106,6 +106,7 @@
   "Video": "Myndskeið",
   "Pictures from a prompt, or changes to your own": "Myndir út frá lýsingu, eða breytingar á þínum eigin",
   "Songs with vocals, from a style and lyrics": "Sungin lög út frá stíl og texta",
+  "Instrumental music, from a description": "Tónlist án söngs út frá lýsingu",
   "Clips with sound, from a prompt or a picture": "Myndskeið með hljóði út frá lýsingu eða mynd",
   "Memory": "Minni",
   "Download %1": "Sækja %1",
@@ -158,5 +159,9 @@
   "Updating…": "Uppfæri…",
   "Use": "Nota",
   "Remove %1 and free about %2?": "Fjarlægja %1 og losa um %2?",
-  "Couldn't reach the internet. Check the connection and try again.": "Ekki náðist samband við netið. Athugaðu tenginguna og reyndu aftur."
+  "Couldn't reach the internet. Check the connection and try again.": "Ekki náðist samband við netið. Athugaðu tenginguna og reyndu aftur.",
+  "%1 GB VRAM free of %2 GB": "%1 GB VRAM laus af %2 GB",
+  "Needs %1 GB VRAM (%2 GB is free)": "Þarf %1 GB VRAM (%2 GB laus)",
+  "Using %1 GB VRAM": "Notar %1 GB VRAM",
+  "VRAM": "VRAM"
 }

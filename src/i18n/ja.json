@@ -106,6 +106,7 @@
   "Video": "動画",
   "Pictures from a prompt, or changes to your own": "説明から画像を作成、または自分の画像を編集",
   "Songs with vocals, from a style and lyrics": "スタイルと歌詞から、ボーカル入りの曲を作成",
+  "Instrumental music, from a description": "説明文から、インストゥルメンタル曲を作成",
   "Clips with sound, from a prompt or a picture": "説明や画像から、音声付きのクリップを作成",
   "Memory": "メモリ",
   "Download %1": "%1 をダウンロード",
@@ -157,5 +158,9 @@
   "Updating…": "更新中…",
   "Use": "使う",
   "Remove %1 and free about %2?": "%1 を削除して約 %2 を空けますか？",
-  "Couldn't reach the internet. Check the connection and try again.": "インターネットに接続できませんでした。接続を確認して、もう一度お試しください。"
+  "Couldn't reach the internet. Check the connection and try again.": "インターネットに接続できませんでした。接続を確認して、もう一度お試しください。",
+  "%1 GB VRAM free of %2 GB": "VRAM %2 GB 中 %1 GB 空き",
+  "Needs %1 GB VRAM (%2 GB is free)": "%1 GB の VRAM が必要（%2 GB 空き）",
+  "Using %1 GB VRAM": "%1 GB の VRAM を使用中",
+  "VRAM": "VRAM"
 }

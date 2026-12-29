@@ -106,6 +106,7 @@
   "Video": "වීඩියෝ",
   "Pictures from a prompt, or changes to your own": "විස්තරයකින් රූප, හෝ ඔබේම රූපවල වෙනස්කම්",
   "Songs with vocals, from a style and lyrics": "ශෛලියකින් සහ පද රචනයකින්, ගායනය සහිත ගීත",
+  "Instrumental music, from a description": "විස්තරයකින්, වාද්‍ය සංගීතය",
   "Clips with sound, from a prompt or a picture": "විස්තරයකින් හෝ රූපයකින්, ශබ්දය සහිත ක්ලිප",
   "Memory": "මතකය",
   "Download %1": "%1 බාගන්න",
@@ -158,5 +159,9 @@
   "Updating…": "යාවත්කාලීන කරමින්…",
   "Use": "භාවිතා කරන්න",
   "Remove %1 and free about %2?": "%1 ඉවත් කර %2 ක් පමණ නිදහස් කරන්නද?",
-  "Couldn't reach the internet. Check the connection and try again.": "අන්තර්ජාලයට සම්බන්ධ විය නොහැකි විය. සම්බන්ධතාවය පරීක්ෂා කර නැවත උත්සාහ කරන්න."
+  "Couldn't reach the internet. Check the connection and try again.": "අන්තර්ජාලයට සම්බන්ධ විය නොහැකි විය. සම්බන්ධතාවය පරීක්ෂා කර නැවත උත්සාහ කරන්න.",
+  "%1 GB VRAM free of %2 GB": "VRAM %2 GB න් %1 GB ඉතිරිය",
+  "Needs %1 GB VRAM (%2 GB is free)": "VRAM %1 GB අවශ්‍යයි (%2 GB ඉතිරිව ඇත)",
+  "Using %1 GB VRAM": "VRAM %1 GB භාවිතා කරයි",
+  "VRAM": "VRAM"
 }

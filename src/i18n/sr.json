@@ -106,6 +106,7 @@
   "Video": "Видео",
   "Pictures from a prompt, or changes to your own": "Слике из описа или измене ваших сопствених",
   "Songs with vocals, from a style and lyrics": "Песме са вокалом, из стила и текста",
+  "Instrumental music, from a description": "Инструментална музика, из описа",
   "Clips with sound, from a prompt or a picture": "Снимци са звуком, из описа или слике",
   "Memory": "Меморија",
   "Download %1": "Преузми %1",
@@ -159,5 +160,9 @@
   "Updating…": "Ажурирање…",
   "Use": "Користи",
   "Remove %1 and free about %2?": "Уклонити %1 и ослободити око %2?",
-  "Couldn't reach the internet. Check the connection and try again.": "Интернет није доступан. Проверите везу и покушајте поново."
+  "Couldn't reach the internet. Check the connection and try again.": "Интернет није доступан. Проверите везу и покушајте поново.",
+  "%1 GB VRAM free of %2 GB": "%1 GB VRAM-а слободно од %2 GB",
+  "Needs %1 GB VRAM (%2 GB is free)": "Потребно %1 GB VRAM-а (%2 GB је слободно)",
+  "Using %1 GB VRAM": "Користи %1 GB VRAM-а",
+  "VRAM": "VRAM"
 }

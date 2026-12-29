@@ -106,6 +106,7 @@
   "Video": "Vídeo",
   "Pictures from a prompt, or changes to your own": "Imatges a partir d'una descripció, o canvis a les teves",
   "Songs with vocals, from a style and lyrics": "Cançons amb veu, a partir d'un estil i una lletra",
+  "Instrumental music, from a description": "Música instrumental, a partir d'una descripció",
   "Clips with sound, from a prompt or a picture": "Clips amb so, a partir d'una descripció o una imatge",
   "Memory": "Memòria",
   "Download %1": "Baixa %1",
@@ -159,5 +160,9 @@
   "Updating…": "Actualitzant…",
   "Use": "Utilitza",
   "Remove %1 and free about %2?": "Vols eliminar %1 i alliberar uns %2?",
-  "Couldn't reach the internet. Check the connection and try again.": "No s'ha pogut connectar a internet. Comprova la connexió i torna-ho a provar."
+  "Couldn't reach the internet. Check the connection and try again.": "No s'ha pogut connectar a internet. Comprova la connexió i torna-ho a provar.",
+  "%1 GB VRAM free of %2 GB": "%1 GB de VRAM lliures de %2 GB",
+  "Needs %1 GB VRAM (%2 GB is free)": "Necessita %1 GB de VRAM (%2 GB lliures)",
+  "Using %1 GB VRAM": "Fa servir %1 GB de VRAM",
+  "VRAM": "VRAM"
 }

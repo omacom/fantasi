@@ -106,6 +106,7 @@
   "Video": "וידאו",
   "Pictures from a prompt, or changes to your own": "תמונות מתיאור, או עריכה של תמונה קיימת",
   "Songs with vocals, from a style and lyrics": "שירים מושרים, לפי סגנון ומילים",
+  "Instrumental music, from a description": "מוזיקה אינסטרומנטלית, לפי תיאור",
   "Clips with sound, from a prompt or a picture": "קליפים עם סאונד, מתיאור או מתמונה",
   "Memory": "זיכרון",
   "Download %1": "הורדת %1",
@@ -159,5 +160,9 @@
   "Updating…": "מעדכן…",
   "Use": "שימוש",
   "Remove %1 and free about %2?": "להסיר את %1 ולפנות כ-%2?",
-  "Couldn't reach the internet. Check the connection and try again.": "לא ניתן להתחבר לאינטרנט. בדקו את החיבור ונסו שוב."
+  "Couldn't reach the internet. Check the connection and try again.": "לא ניתן להתחבר לאינטרנט. בדקו את החיבור ונסו שוב.",
+  "%1 GB VRAM free of %2 GB": "%1 GB VRAM פנויים מתוך %2 GB",
+  "Needs %1 GB VRAM (%2 GB is free)": "נדרשים %1 GB VRAM (%2 GB פנויים)",
+  "Using %1 GB VRAM": "משתמש ב-%1 GB VRAM",
+  "VRAM": "VRAM"
 }

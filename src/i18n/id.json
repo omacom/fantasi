@@ -106,6 +106,7 @@
   "Video": "Video",
   "Pictures from a prompt, or changes to your own": "Gambar dari deskripsi, atau ubah gambar Anda sendiri",
   "Songs with vocals, from a style and lyrics": "Lagu dengan vokal, dari gaya dan lirik",
+  "Instrumental music, from a description": "Musik instrumental, dari deskripsi",
   "Clips with sound, from a prompt or a picture": "Klip dengan suara, dari deskripsi atau gambar",
   "Memory": "Memori",
   "Download %1": "Unduh %1",
@@ -157,5 +158,9 @@
   "Updating…": "Memperbarui…",
   "Use": "Pakai",
   "Remove %1 and free about %2?": "Hapus %1 dan bebaskan sekitar %2?",
-  "Couldn't reach the internet. Check the connection and try again.": "Tidak dapat terhubung ke internet. Periksa koneksi dan coba lagi."
+  "Couldn't reach the internet. Check the connection and try again.": "Tidak dapat terhubung ke internet. Periksa koneksi dan coba lagi.",
+  "%1 GB VRAM free of %2 GB": "%1 GB VRAM tersedia dari %2 GB",
+  "Needs %1 GB VRAM (%2 GB is free)": "Butuh %1 GB VRAM (%2 GB tersedia)",
+  "Using %1 GB VRAM": "Memakai %1 GB VRAM",
+  "VRAM": "VRAM"
 }

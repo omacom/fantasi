@@ -106,6 +106,7 @@
   "Video": "Видео",
   "Pictures from a prompt, or changes to your own": "Изображения по описанию или правки ваших собственных",
   "Songs with vocals, from a style and lyrics": "Песни с вокалом по стилю и тексту",
+  "Instrumental music, from a description": "Инструментальная музыка по описанию",
   "Clips with sound, from a prompt or a picture": "Клипы со звуком по описанию или изображению",
   "Memory": "Память",
   "Download %1": "Скачать %1",
@@ -160,5 +161,9 @@
   "Updating…": "Обновление…",
   "Use": "Использовать",
   "Remove %1 and free about %2?": "Удалить %1 и освободить около %2?",
-  "Couldn't reach the internet. Check the connection and try again.": "Не удалось подключиться к интернету. Проверьте соединение и попробуйте снова."
+  "Couldn't reach the internet. Check the connection and try again.": "Не удалось подключиться к интернету. Проверьте соединение и попробуйте снова.",
+  "%1 GB VRAM free of %2 GB": "%1 GB видеопамяти свободно из %2 GB",
+  "Needs %1 GB VRAM (%2 GB is free)": "Нужно %1 GB видеопамяти (свободно %2 GB)",
+  "Using %1 GB VRAM": "Использует %1 GB видеопамяти",
+  "VRAM": "Видеопамять"
 }

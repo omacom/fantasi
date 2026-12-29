@@ -106,6 +106,7 @@
   "Video": "Video",
   "Pictures from a prompt, or changes to your own": "Tạo ảnh từ mô tả, hoặc chỉnh sửa ảnh của bạn",
   "Songs with vocals, from a style and lyrics": "Bài hát có giọng hát, từ phong cách và lời",
+  "Instrumental music, from a description": "Nhạc không lời, từ mô tả",
   "Clips with sound, from a prompt or a picture": "Clip có âm thanh, từ mô tả hoặc ảnh",
   "Memory": "Bộ nhớ",
   "Download %1": "Tải xuống %1",
@@ -157,5 +158,9 @@
   "Updating…": "Đang cập nhật…",
   "Use": "Dùng",
   "Remove %1 and free about %2?": "Gỡ %1 và giải phóng khoảng %2?",
-  "Couldn't reach the internet. Check the connection and try again.": "Không thể kết nối internet. Hãy kiểm tra kết nối và thử lại."
+  "Couldn't reach the internet. Check the connection and try again.": "Không thể kết nối internet. Hãy kiểm tra kết nối và thử lại.",
+  "%1 GB VRAM free of %2 GB": "Trống %1 GB VRAM trên %2 GB",
+  "Needs %1 GB VRAM (%2 GB is free)": "Cần %1 GB VRAM (trống %2 GB)",
+  "Using %1 GB VRAM": "Dùng %1 GB VRAM",
+  "VRAM": "VRAM"
 }

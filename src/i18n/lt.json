@@ -106,6 +106,7 @@
   "Video": "Vaizdo įrašai",
   "Pictures from a prompt, or changes to your own": "Vaizdai pagal aprašymą arba jūsų pačių vaizdų keitimas",
   "Songs with vocals, from a style and lyrics": "Dainos su vokalu pagal stilių ir žodžius",
+  "Instrumental music, from a description": "Instrumentinė muzika pagal aprašymą",
   "Clips with sound, from a prompt or a picture": "Klipai su garsu pagal aprašymą arba paveikslėlį",
   "Memory": "Atmintis",
   "Download %1": "Atsisiųsti %1",
@@ -159,5 +160,9 @@
   "Updating…": "Atnaujinama…",
   "Use": "Naudoti",
   "Remove %1 and free about %2?": "Pašalinti %1 ir atlaisvinti apie %2?",
-  "Couldn't reach the internet. Check the connection and try again.": "Nepavyko prisijungti prie interneto. Patikrinkite ryšį ir bandykite dar kartą."
+  "Couldn't reach the internet. Check the connection and try again.": "Nepavyko prisijungti prie interneto. Patikrinkite ryšį ir bandykite dar kartą.",
+  "%1 GB VRAM free of %2 GB": "%1 GB VRAM laisva iš %2 GB",
+  "Needs %1 GB VRAM (%2 GB is free)": "Reikia %1 GB VRAM (%2 GB laisva)",
+  "Using %1 GB VRAM": "Naudoja %1 GB VRAM",
+  "VRAM": "VRAM"
 }
