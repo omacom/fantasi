@@ -160,8 +160,8 @@
   "Use": "استعمال کریں",
   "Remove %1 and free about %2?": "%1 ہٹا کر تقریباً %2 خالی کریں؟",
   "Couldn't reach the internet. Check the connection and try again.": "انٹرنیٹ تک رسائی نہیں ہو سکی۔ کنکشن چیک کریں اور دوبارہ کوشش کریں۔",
-  "%1 GB VRAM free of %2 GB": "کل %2 GB VRAM میں سے %1 GB خالی",
-  "Needs %1 GB VRAM (%2 GB is free)": "درکار: %1 GB VRAM (%2 GB خالی ہے)",
-  "Using %1 GB VRAM": "زیر استعمال: %1 GB VRAM",
+  "%1 GB VRAM free of %2 GB": "کل ⁦%2 GB VRAM⁩ میں سے ⁦%1 GB⁩ خالی",
+  "Needs %1 GB VRAM (%2 GB is free)": "درکار: ⁦%1 GB VRAM⁩ (⁦%2 GB⁩ خالی ہے)",
+  "Using %1 GB VRAM": "زیر استعمال: ⁦%1 GB VRAM⁩",
   "VRAM": "VRAM"
 }
