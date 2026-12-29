@@ -106,6 +106,7 @@
   "Video": "Video",
   "Pictures from a prompt, or changes to your own": "Obrázky z popisu nebo úpravy vašich vlastních",
   "Songs with vocals, from a style and lyrics": "Písně se zpěvem podle stylu a textu",
+  "Instrumental music, from a description": "Instrumentální hudba podle popisu",
   "Clips with sound, from a prompt or a picture": "Klipy se zvukem z popisu nebo obrázku",
   "Memory": "Paměť",
   "Download %1": "Stáhnout %1",
@@ -159,5 +160,9 @@
   "Updating…": "Aktualizuje se…",
   "Use": "Použít",
   "Remove %1 and free about %2?": "Odebrat %1 a uvolnit asi %2?",
-  "Couldn't reach the internet. Check the connection and try again.": "Nepodařilo se připojit k internetu. Zkontrolujte připojení a zkuste to znovu."
+  "Couldn't reach the internet. Check the connection and try again.": "Nepodařilo se připojit k internetu. Zkontrolujte připojení a zkuste to znovu.",
+  "%1 GB VRAM free of %2 GB": "%1 GB VRAM volných z %2 GB",
+  "Needs %1 GB VRAM (%2 GB is free)": "Potřebuje %1 GB VRAM (%2 GB je volných)",
+  "Using %1 GB VRAM": "Využívá %1 GB VRAM",
+  "VRAM": "VRAM"
 }

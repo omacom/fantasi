@@ -106,6 +106,7 @@
   "Video": "Video",
   "Pictures from a prompt, or changes to your own": "Bir tariften görseller ya da kendi görsellerinizde değişiklikler",
   "Songs with vocals, from a style and lyrics": "Bir tarz ve sözlerden vokalli şarkılar",
+  "Instrumental music, from a description": "Bir açıklamadan enstrümantal müzik",
   "Clips with sound, from a prompt or a picture": "Bir tariften ya da görselden sesli klipler",
   "Memory": "Bellek",
   "Download %1": "%1 indir",
@@ -158,5 +159,9 @@
   "Updating…": "Güncelleniyor…",
   "Use": "Kullan",
   "Remove %1 and free about %2?": "%1 kaldırılıp yaklaşık %2 boşaltılsın mı?",
-  "Couldn't reach the internet. Check the connection and try again.": "İnternete ulaşılamadı. Bağlantıyı kontrol edip yeniden deneyin."
+  "Couldn't reach the internet. Check the connection and try again.": "İnternete ulaşılamadı. Bağlantıyı kontrol edip yeniden deneyin.",
+  "%1 GB VRAM free of %2 GB": "%2 GB VRAM'in %1 GB'ı boş",
+  "Needs %1 GB VRAM (%2 GB is free)": "%1 GB VRAM gerekli (%2 GB boş)",
+  "Using %1 GB VRAM": "%1 GB VRAM kullanıyor",
+  "VRAM": "VRAM"
 }

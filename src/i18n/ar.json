@@ -106,6 +106,7 @@
   "Video": "فيديو",
   "Pictures from a prompt, or changes to your own": "صور من وصف، أو تعديلات على صورك",
   "Songs with vocals, from a style and lyrics": "أغانٍ بغناء، من أسلوب وكلمات",
+  "Instrumental music, from a description": "موسيقى بلا غناء، من وصف",
   "Clips with sound, from a prompt or a picture": "مقاطع بصوت، من وصف أو صورة",
   "Memory": "الذاكرة",
   "Download %1": "تنزيل %1",
@@ -162,5 +163,9 @@
   "Updating…": "جارٍ التحديث…",
   "Use": "استخدام",
   "Remove %1 and free about %2?": "إزالة %1 وتحرير نحو %2؟",
-  "Couldn't reach the internet. Check the connection and try again.": "تعذّر الوصول إلى الإنترنت. تحقّق من الاتصال وحاول مرة أخرى."
+  "Couldn't reach the internet. Check the connection and try again.": "تعذّر الوصول إلى الإنترنت. تحقّق من الاتصال وحاول مرة أخرى.",
+  "%1 GB VRAM free of %2 GB": "المتاح ⁦%1 GB⁩ من أصل ⁦%2 GB⁩ من VRAM",
+  "Needs %1 GB VRAM (%2 GB is free)": "يحتاج ⁦%1 GB⁩ من VRAM (⁦%2 GB⁩ متاحة)",
+  "Using %1 GB VRAM": "يستخدم ⁦%1 GB⁩ من VRAM",
+  "VRAM": "VRAM"
 }

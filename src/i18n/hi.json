@@ -106,6 +106,7 @@
   "Video": "वीडियो",
   "Pictures from a prompt, or changes to your own": "विवरण से तस्वीरें, या अपनी तस्वीरों में बदलाव",
   "Songs with vocals, from a style and lyrics": "स्टाइल और बोल से, गायन वाले गाने",
+  "Instrumental music, from a description": "विवरण से, वाद्य संगीत",
   "Clips with sound, from a prompt or a picture": "विवरण या तस्वीर से, आवाज़ वाली क्लिप",
   "Memory": "मेमोरी",
   "Download %1": "%1 डाउनलोड करें",
@@ -158,5 +159,9 @@
   "Updating…": "अपडेट हो रहा है…",
   "Use": "इस्तेमाल करें",
   "Remove %1 and free about %2?": "%1 हटाएँ और लगभग %2 खाली करें?",
-  "Couldn't reach the internet. Check the connection and try again.": "इंटरनेट से कनेक्ट नहीं हो सका। कनेक्शन जांचें और फिर से कोशिश करें।"
+  "Couldn't reach the internet. Check the connection and try again.": "इंटरनेट से कनेक्ट नहीं हो सका। कनेक्शन जांचें और फिर से कोशिश करें।",
+  "%1 GB VRAM free of %2 GB": "%2 GB VRAM में से %1 GB खाली",
+  "Needs %1 GB VRAM (%2 GB is free)": "%1 GB VRAM चाहिए (%2 GB खाली है)",
+  "Using %1 GB VRAM": "%1 GB VRAM इस्तेमाल कर रहा है",
+  "VRAM": "VRAM"
 }

@@ -106,6 +106,7 @@
   "Video": "ویدیو",
   "Pictures from a prompt, or changes to your own": "تصویر از روی توصیف، یا تغییر در تصاویر خودتان",
   "Songs with vocals, from a style and lyrics": "آهنگ با آواز، از روی سبک و متن",
+  "Instrumental music, from a description": "موسیقی بی‌کلام، از روی توضیح",
   "Clips with sound, from a prompt or a picture": "کلیپ با صدا، از روی توصیف یا تصویر",
   "Memory": "حافظه",
   "Download %1": "دانلود %1",
@@ -158,5 +159,9 @@
   "Updating…": "در حال به‌روزرسانی…",
   "Use": "استفاده",
   "Remove %1 and free about %2?": "%1 حذف شود و حدود %2 آزاد شود؟",
-  "Couldn't reach the internet. Check the connection and try again.": "دسترسی به اینترنت ممکن نشد. اتصال را بررسی کنید و دوباره امتحان کنید."
+  "Couldn't reach the internet. Check the connection and try again.": "دسترسی به اینترنت ممکن نشد. اتصال را بررسی کنید و دوباره امتحان کنید.",
+  "%1 GB VRAM free of %2 GB": "آزاد: ⁦%1 GB VRAM⁩ از ⁦%2 GB⁩",
+  "Needs %1 GB VRAM (%2 GB is free)": "به ⁦%1 GB VRAM⁩ نیاز دارد (⁦%2 GB⁩ آزاد است)",
+  "Using %1 GB VRAM": "مصرف: ⁦%1 GB VRAM⁩",
+  "VRAM": "VRAM"
 }

@@ -106,6 +106,7 @@
   "Video": "வீடியோ",
   "Pictures from a prompt, or changes to your own": "விவரிப்பிலிருந்து படங்கள், அல்லது உங்கள் சொந்தப் படங்களில் மாற்றங்கள்",
   "Songs with vocals, from a style and lyrics": "பாணியிலிருந்தும் பாடல் வரிகளிலிருந்தும், குரலுடன் கூடிய பாடல்கள்",
+  "Instrumental music, from a description": "விளக்கத்திலிருந்து, வாத்திய இசை",
   "Clips with sound, from a prompt or a picture": "விவரிப்பு அல்லது படத்திலிருந்து, ஒலியுடன் கூடிய கிளிப்புகள்",
   "Memory": "நினைவகம்",
   "Download %1": "%1 பதிவிறக்கு",
@@ -158,5 +159,9 @@
   "Updating…": "புதுப்பிக்கிறது…",
   "Use": "பயன்படுத்து",
   "Remove %1 and free about %2?": "%1 ஐ அகற்றி சுமார் %2 இடத்தை விடுவிக்கவா?",
-  "Couldn't reach the internet. Check the connection and try again.": "இணையத்தை அணுக முடியவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்."
+  "Couldn't reach the internet. Check the connection and try again.": "இணையத்தை அணுக முடியவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.",
+  "%1 GB VRAM free of %2 GB": "%2 GB VRAM-இல் %1 GB காலி",
+  "Needs %1 GB VRAM (%2 GB is free)": "%1 GB VRAM தேவை (%2 GB காலி)",
+  "Using %1 GB VRAM": "%1 GB VRAM பயன்படுத்துகிறது",
+  "VRAM": "VRAM"
 }

@@ -106,6 +106,7 @@
   "Video": "วิดีโอ",
   "Pictures from a prompt, or changes to your own": "สร้างภาพจากคำอธิบาย หรือแก้ไขภาพของคุณเอง",
   "Songs with vocals, from a style and lyrics": "เพลงพร้อมเสียงร้อง จากสไตล์และเนื้อเพลง",
+  "Instrumental music, from a description": "ดนตรีบรรเลง จากคำบรรยาย",
   "Clips with sound, from a prompt or a picture": "คลิปพร้อมเสียง จากคำอธิบายหรือรูปภาพ",
   "Memory": "หน่วยความจำ",
   "Download %1": "ดาวน์โหลด %1",
@@ -157,5 +158,9 @@
   "Updating…": "กำลังอัปเดต…",
   "Use": "ใช้",
   "Remove %1 and free about %2?": "ลบ %1 และเพิ่มพื้นที่ประมาณ %2 หรือไม่?",
-  "Couldn't reach the internet. Check the connection and try again.": "เชื่อมต่ออินเทอร์เน็ตไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+  "Couldn't reach the internet. Check the connection and try again.": "เชื่อมต่ออินเทอร์เน็ตไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+  "%1 GB VRAM free of %2 GB": "VRAM ว่าง %1 GB จาก %2 GB",
+  "Needs %1 GB VRAM (%2 GB is free)": "ต้องใช้ VRAM %1 GB (ว่าง %2 GB)",
+  "Using %1 GB VRAM": "ใช้ VRAM %1 GB",
+  "VRAM": "VRAM"
 }

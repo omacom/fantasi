@@ -106,6 +106,7 @@
   "Video": "Físeán",
   "Pictures from a prompt, or changes to your own": "Íomhánna ó thuairisc, nó athruithe ar do chuid féin",
   "Songs with vocals, from a style and lyrics": "Amhráin le guth, ó stíl agus liricí",
+  "Instrumental music, from a description": "Ceol uirlise, ó chur síos",
   "Clips with sound, from a prompt or a picture": "Gearrthóga le fuaim, ó thuairisc nó ó phictiúr",
   "Memory": "Cuimhne",
   "Download %1": "Íoslódáil %1",
@@ -161,5 +162,9 @@
   "Updating…": "Á nuashonrú…",
   "Use": "Úsáid",
   "Remove %1 and free about %2?": "Bain %1 agus saor thart ar %2?",
-  "Couldn't reach the internet. Check the connection and try again.": "Níorbh fhéidir an t-idirlíon a bhaint amach. Seiceáil an ceangal agus bain triail eile as."
+  "Couldn't reach the internet. Check the connection and try again.": "Níorbh fhéidir an t-idirlíon a bhaint amach. Seiceáil an ceangal agus bain triail eile as.",
+  "%1 GB VRAM free of %2 GB": "%1 GB VRAM saor as %2 GB",
+  "Needs %1 GB VRAM (%2 GB is free)": "Teastaíonn %1 GB VRAM (%2 GB saor)",
+  "Using %1 GB VRAM": "Ag úsáid %1 GB VRAM",
+  "VRAM": "VRAM"
 }

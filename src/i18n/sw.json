@@ -106,6 +106,7 @@
   "Video": "Video",
   "Pictures from a prompt, or changes to your own": "Picha kutoka kwa maelezo, au mabadiliko kwenye picha zako",
   "Songs with vocals, from a style and lyrics": "Nyimbo zenye uimbaji, kutoka kwa mtindo na maneno",
+  "Instrumental music, from a description": "Muziki wa ala, kutoka kwa maelezo",
   "Clips with sound, from a prompt or a picture": "Klipu zenye sauti, kutoka kwa maelezo au picha",
   "Memory": "Kumbukumbu",
   "Download %1": "Pakua %1",
@@ -158,5 +159,9 @@
   "Updating…": "Inasasisha…",
   "Use": "Tumia",
   "Remove %1 and free about %2?": "Kuondoa %1 na kuokoa takriban %2?",
-  "Couldn't reach the internet. Check the connection and try again.": "Imeshindwa kufikia intaneti. Angalia muunganisho na ujaribu tena."
+  "Couldn't reach the internet. Check the connection and try again.": "Imeshindwa kufikia intaneti. Angalia muunganisho na ujaribu tena.",
+  "%1 GB VRAM free of %2 GB": "GB %1 za VRAM zipo wazi kati ya GB %2",
+  "Needs %1 GB VRAM (%2 GB is free)": "Inahitaji GB %1 za VRAM (GB %2 zipo wazi)",
+  "Using %1 GB VRAM": "Inatumia GB %1 za VRAM",
+  "VRAM": "VRAM"
 }

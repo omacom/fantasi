@@ -106,6 +106,7 @@
   "Video": "Βίντεο",
   "Pictures from a prompt, or changes to your own": "Εικόνες από περιγραφή ή αλλαγές στις δικές σας",
   "Songs with vocals, from a style and lyrics": "Τραγούδια με φωνητικά, από στυλ και στίχους",
+  "Instrumental music, from a description": "Ορχηστρική μουσική, από περιγραφή",
   "Clips with sound, from a prompt or a picture": "Κλιπ με ήχο, από περιγραφή ή εικόνα",
   "Memory": "Μνήμη",
   "Download %1": "Λήψη %1",
@@ -158,5 +159,9 @@
   "Updating…": "Ενημέρωση…",
   "Use": "Χρήση",
   "Remove %1 and free about %2?": "Αφαίρεση του %1 και απελευθέρωση περίπου %2;",
-  "Couldn't reach the internet. Check the connection and try again.": "Δεν ήταν δυνατή η σύνδεση στο διαδίκτυο. Ελέγξτε τη σύνδεση και δοκιμάστε ξανά."
+  "Couldn't reach the internet. Check the connection and try again.": "Δεν ήταν δυνατή η σύνδεση στο διαδίκτυο. Ελέγξτε τη σύνδεση και δοκιμάστε ξανά.",
+  "%1 GB VRAM free of %2 GB": "%1 GB VRAM ελεύθερα από %2 GB",
+  "Needs %1 GB VRAM (%2 GB is free)": "Χρειάζεται %1 GB VRAM (%2 GB είναι ελεύθερα)",
+  "Using %1 GB VRAM": "Χρησιμοποιεί %1 GB VRAM",
+  "VRAM": "VRAM"
 }

@@ -106,6 +106,7 @@
   "Video": "Video",
   "Pictures from a prompt, or changes to your own": "Tavsifdan rasmlar yoki oʻz rasmlaringizni oʻzgartirish",
   "Songs with vocals, from a style and lyrics": "Uslub va matndan vokalli qoʻshiqlar",
+  "Instrumental music, from a description": "Tavsifdan cholgʻu musiqasi",
   "Clips with sound, from a prompt or a picture": "Tavsif yoki rasmdan ovozli kliplar",
   "Memory": "Xotira",
   "Download %1": "%1 yuklab olish",
@@ -158,5 +159,9 @@
   "Updating…": "Yangilanmoqda…",
   "Use": "Ishlatish",
   "Remove %1 and free about %2?": "%1 o‘chirilib, taxminan %2 bo‘shatilsinmi?",
-  "Couldn't reach the internet. Check the connection and try again.": "Internetga ulanib bo‘lmadi. Ulanishni tekshirib, qayta urinib ko‘ring."
+  "Couldn't reach the internet. Check the connection and try again.": "Internetga ulanib bo‘lmadi. Ulanishni tekshirib, qayta urinib ko‘ring.",
+  "%1 GB VRAM free of %2 GB": "%2 GB VRAM dan %1 GB bo‘sh",
+  "Needs %1 GB VRAM (%2 GB is free)": "%1 GB VRAM kerak (%2 GB bo‘sh)",
+  "Using %1 GB VRAM": "%1 GB VRAM ishlatmoqda",
+  "VRAM": "VRAM"
 }
