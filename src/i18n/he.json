@@ -161,7 +161,7 @@
   "Use": "שימוש",
   "Remove %1 and free about %2?": "להסיר את %1 ולפנות כ-%2?",
   "Couldn't reach the internet. Check the connection and try again.": "לא ניתן להתחבר לאינטרנט. בדקו את החיבור ונסו שוב.",
-  "%1 GB VRAM free of %2 GB": "%1 GB VRAM פנויים מתוך %2 GB",
+  "%1 GB VRAM free of %2 GB": "פנויים %1 GB VRAM מתוך %2 GB",
   "Needs %1 GB VRAM (%2 GB is free)": "נדרשים %1 GB VRAM (%2 GB פנויים)",
   "Using %1 GB VRAM": "משתמש ב-%1 GB VRAM",
   "VRAM": "VRAM"

@@ -160,8 +160,8 @@
   "Use": "استفاده",
   "Remove %1 and free about %2?": "%1 حذف شود و حدود %2 آزاد شود؟",
   "Couldn't reach the internet. Check the connection and try again.": "دسترسی به اینترنت ممکن نشد. اتصال را بررسی کنید و دوباره امتحان کنید.",
-  "%1 GB VRAM free of %2 GB": "%1 GB VRAM آزاد از %2 GB",
+  "%1 GB VRAM free of %2 GB": "آزاد: %1 GB VRAM از %2 GB",
   "Needs %1 GB VRAM (%2 GB is free)": "به %1 GB VRAM نیاز دارد (%2 GB آزاد است)",
-  "Using %1 GB VRAM": "%1 GB VRAM مصرف می‌کند",
+  "Using %1 GB VRAM": "مصرف: %1 GB VRAM",
   "VRAM": "VRAM"
 }
