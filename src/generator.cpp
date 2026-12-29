@@ -309,7 +309,10 @@ void Generator::makeVideo(const QString &prompt, int width, int height, const QS
     m_firstFrame = {};
     if (!firstFrameUrl.isEmpty()) {
         const QString path = QUrl(firstFrameUrl).isLocalFile() ? QUrl(firstFrameUrl).toLocalFile() : firstFrameUrl;
-        QImage picture(path);
+        // A camera's picture stands the way it was taken.
+        QImageReader reader(path);
+        reader.setAutoTransform(true);
+        QImage picture = reader.read();
         if (picture.isNull()) {
             m_error = tr("Couldn't read the image to start from");
             emit changed();

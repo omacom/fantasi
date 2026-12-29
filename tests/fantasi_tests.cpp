@@ -245,6 +245,19 @@ QByteArray png(int size = 8) {
     return bytes;
 }
 
+// A photo from a camera held upright: it lies on its side, and an Exif segment
+// says to turn it a quarter clockwise.
+QByteArray sidewaysPhoto() {
+    QImage photo(600, 400, QImage::Format_RGB32);
+    photo.fill(Qt::darkGreen);
+    QByteArray bytes;
+    QBuffer buffer(&bytes);
+    buffer.open(QIODevice::WriteOnly);
+    photo.save(&buffer, "JPG");
+    return bytes.insert(2, QByteArray::fromHex("ffe1002245786966000049492a0008000000"
+                                               "010012010300010000000600000000000000"));
+}
+
 // A save dialog that answers with `answer` at once.
 class FakePicker : public FilePicker {
 public:
@@ -1039,6 +1052,15 @@ private slots:
         QTRY_COMPARE(saved.count(), 2);
         const auto longest = std::find_if(video.requests.rbegin(), video.requests.rend(), [](const auto &r) { return r.first == "POST /sdcpp/v1/vid_gen"; });
         QCOMPARE(longest->second.value("video_frames").toInt(), 360);
+        // A photo is animated the way it was taken.
+        QTRY_VERIFY(!generator.busy());
+        QVERIFY(write(dir.filePath("photo.jpg"), sidewaysPhoto()));
+        generator.makeVideo("snow falls", 1344, 768, QUrl::fromLocalFile(dir.filePath("photo.jpg")).toString());
+        QTRY_COMPARE(saved.count(), 3);
+        const auto upright = std::find_if(video.requests.rbegin(), video.requests.rend(), [](const auto &r) { return r.first == "POST /sdcpp/v1/vid_gen"; });
+        const QImage first = QImage::fromData(QByteArray::fromBase64(upright->second.value("init_image").toString().toLatin1()));
+        QVERIFY(first.height() > first.width());
+        QCOMPARE(upright->second.value("height").toInt(), first.height());
     }
 
     void songsGoByTheirChorus() {
@@ -1778,16 +1800,7 @@ private slots:
         };
         const QString state = dir.path() + "/state";
         readyEngine(state, server.origin());
-        // A camera held upright: the picture lies on its side, and an Exif
-        // segment says to turn it a quarter clockwise.
-        QImage photo(600, 400, QImage::Format_RGB32);
-        photo.fill(Qt::darkGreen);
-        QByteArray jpeg;
-        QBuffer buffer(&jpeg);
-        QVERIFY(buffer.open(QIODevice::WriteOnly) && photo.save(&buffer, "JPG"));
-        jpeg.insert(2, QByteArray::fromHex("ffe1002245786966000049492a0008000000"
-                                           "010012010300010000000600000000000000"));
-        QVERIFY(write(dir.filePath("photo.jpg"), jpeg));
+        QVERIFY(write(dir.filePath("photo.jpg"), sidewaysPhoto()));
 
         Translator translator(dir.path() + "/language");
         QCoreApplication::installTranslator(&translator);
