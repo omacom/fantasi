@@ -588,6 +588,7 @@ ApplicationWindow {
                             anchors.fill: parent
                             source: generator.busy && win.changing ? win.baseImages[0] : ""
                             fillMode: Image.PreserveAspectFit
+                            autoTransform: true  // the way it was taken, as the model gets it
                             asynchronous: true
                             visible: source !== ""
                             opacity: 0.45 * (1 - win.progress)
@@ -931,6 +932,7 @@ ApplicationWindow {
                                     source: attachment.modelData
                                     sourceSize: Qt.size(68, 68)
                                     fillMode: Image.PreserveAspectCrop
+                                    autoTransform: true
                                     asynchronous: true
                                 }
                                 ToolTip.visible: baseHover.hovered

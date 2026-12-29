@@ -1761,6 +1761,67 @@ private slots:
         QVERIFY(Generator::prepareBase(dir.filePath("missing.png")).png.isEmpty());
     }
 
+    void aPhotoToChangeStandsTheWayItWasTaken() {
+        QTemporaryDir dir;
+        FakeServer server;
+        bool cancelled = false;
+        server.answer = [&](const QString &method, const QString &path) -> QPair<int, QByteArray> {
+            if (method == "POST" && path == "/sdcpp/v1/img_gen")
+                return {202, q("{'id': 'job2'}")};
+            if (path == "/sdcpp/v1/jobs/job2/cancel") {
+                cancelled = true;
+                return {200, q("{'cancel_requested': true}")};
+            }
+            if (path == "/sdcpp/v1/jobs/job2")
+                return {200, cancelled ? q("{'status': 'cancelled'}") : q("{'status': 'generating', 'progress': {'stage': 'sampling'}}")};
+            return {404, "{}"};
+        };
+        const QString state = dir.path() + "/state";
+        readyEngine(state, server.origin());
+        // A camera held upright: the picture lies on its side, and an Exif
+        // segment says to turn it a quarter clockwise.
+        QImage photo(600, 400, QImage::Format_RGB32);
+        photo.fill(Qt::darkGreen);
+        QByteArray jpeg;
+        QBuffer buffer(&jpeg);
+        QVERIFY(buffer.open(QIODevice::WriteOnly) && photo.save(&buffer, "JPG"));
+        jpeg.insert(2, QByteArray::fromHex("ffe1002245786966000049492a0008000000"
+                                           "010012010300010000000600000000000000"));
+        QVERIFY(write(dir.filePath("photo.jpg"), jpeg));
+
+        Translator translator(dir.path() + "/language");
+        QCoreApplication::installTranslator(&translator);
+        Theme theme(dir.path());
+        Backend backend({state, state + "/key", "/bin/true", dir.path() + "/out", "/bin/true", {}});
+        QQmlApplicationEngine engine;
+        engine.rootContext()->setContextProperty("translator", &translator);
+        engine.rootContext()->setContextProperty("theme", &theme);
+        engine.rootContext()->setContextProperty("backend", &backend);
+        engine.load(QUrl("qrc:/Main.qml"));
+        QVERIFY(!engine.rootObjects().isEmpty());
+        auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+
+        // The thumbnail in the bar.
+        QVERIFY(QMetaObject::invokeMethod(window, "startFrom",
+                                          Q_ARG(QVariant, QUrl::fromLocalFile(dir.filePath("photo.jpg")).toString())));
+        auto *base = item(window->contentItem(), "base0");
+        QVERIFY(base);
+        auto *thumbnail = base->childItems().first();
+        QTRY_VERIFY(thumbnail->implicitWidth() > 0);
+        QVERIFY(thumbnail->implicitHeight() > thumbnail->implicitWidth());
+
+        // The frame it stays in while it's changed.
+        backend.generator()->generate("a lake", 512, 512, 4, 7, {QUrl::fromLocalFile(dir.filePath("photo.jpg")).toString()});
+        QTRY_VERIFY(backend.generator()->stage() == "sampling");
+        auto *frame = item(window->contentItem(), "image")->parentItem();
+        QTRY_COMPARE(std::lround(frame->height() * 2), std::lround(frame->width() * 3));
+
+        backend.generator()->cancel();
+        QTRY_VERIFY_WITH_TIMEOUT(!backend.generator()->busy(), 10000);
+        QCoreApplication::removeTranslator(&translator);
+    }
+
     void aPictureChosenInTheDialogReachesTheWindow() {
         QTemporaryDir dir;
         auto *picker = new FakePicker;
