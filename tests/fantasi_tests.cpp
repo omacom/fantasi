@@ -1651,7 +1651,7 @@ private slots:
 
     void aPictureIsCopiedAsAPng() {
         QTemporaryDir dir;
-        Backend backend({dir.path() + "/state", {}, "/bin/true", dir.path() + "/out", "/bin/true", {}}, new FakePicker);
+        Backend backend({dir.path() + "/state", {}, "/bin/true", dir.path() + "/out", "/bin/true", {}});
         const auto copied = [&](const QString &name) {
             QGuiApplication::clipboard()->clear();
             backend.copy(QUrl::fromLocalFile(dir.filePath(name)).toString());
@@ -1666,11 +1666,11 @@ private slots:
         photo.fill(Qt::darkGreen);
         QVERIFY(photo.save(dir.filePath("photo.jpg")));
         QImage pasted;
-        QVERIFY(pasted.loadFromData(copied("photo.jpg"), "PNG"));
+        const QByteArray before = copied("photo.jpg");
+        QVERIFY(pasted.loadFromData(before, "PNG"));
         QCOMPARE(pasted.size(), photo.size());
 
         // A partial PNG signature must not replace the clipboard.
-        const QByteArray before = copied("made.png");
         QVERIFY(write(dir.filePath("broken.png"), "\x89PNG"));
         backend.copy(QUrl::fromLocalFile(dir.filePath("broken.png")).toString());
         QCOMPARE(QGuiApplication::clipboard()->mimeData()->data("image/png"), before);
