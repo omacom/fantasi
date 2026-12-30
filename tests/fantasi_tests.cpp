@@ -475,9 +475,13 @@ private slots:
         // A change goes to it, the one that edits, with its host's key.
         QCOMPARE(models.editOrigin(), QString("https://spark.tail.ts.net/local-ai/klein"));
         QCOMPARE(models.editKey(), QByteArray("spark-key"));
+        QVERIFY(QDir().mkpath(state + "/models/spark"));
+        QVERIFY(write(state + "/models/spark/klein.json", q("{'recipe': {'artifacts': [{'lora': 'turbo.safetensors'}]}}")));
+        QVERIFY(models.lorasFor(true).isEmpty());
         models.choose("spark/klein");
         QCOMPARE(models.origin(), QString("https://spark.tail.ts.net/local-ai/klein"));
         QCOMPARE(models.key(), QByteArray("spark-key"));
+        QVERIFY(models.lorasFor(false).isEmpty());
     }
 
     void aLaterOpenHandsItsRequestToTheOpenWindow() {
@@ -820,6 +824,7 @@ private slots:
         // The request carries the model's defaults under what the window set.
         const QJsonObject body = server.requests.at(1).second;
         QCOMPARE(server.requests.at(1).first, QString("POST /sdcpp/v1/img_gen"));
+        QVERIFY(!body.contains("lora"));
         QCOMPARE(body.value("width").toInt(), 1024);
         QCOMPARE(body.value("height").toInt(), 768);
         QCOMPARE(body.value("sample_params").toObject().value("sample_steps").toInt(), 4);
@@ -853,6 +858,9 @@ private slots:
             return {404, "{}"};
         };
         readyEngine(dir.path() + "/state", server.origin());
+        QVERIFY(QDir().mkpath(dir.filePath("state/models")));
+        QVERIFY(write(dir.filePath("state/models/z-image-turbo.json"),
+                      q("{'recipe': {'artifacts': [{'weights': 'model.safetensors'}, {'lora': '.', 'dest': 'adapters'}]}}")));
         QImage base(1344, 768, QImage::Format_RGB32);
         base.fill(Qt::darkBlue);
         QVERIFY(base.save(dir.filePath("base.png")));
@@ -868,6 +876,7 @@ private slots:
         QCOMPARE(body.value("init_image").toString(), sent);
         QCOMPARE(body.value("strength").toDouble(), Generator::baseStrength);
         QVERIFY(!body.contains("ref_images"));
+        QVERIFY(!body.contains("lora"));
         QCOMPARE(body.value("width").toInt(), 1344);
         QCOMPARE(body.value("height").toInt(), 768);
         QTRY_VERIFY(!generator.busy());
@@ -947,122 +956,27 @@ private slots:
         Models models(state, state + "/key", "/bin/true");
         QCOMPARE(models.modelId(), QString("a"));
         Generator generator(&models, dir.path() + "/out");
+        QVERIFY(QDir().mkpath(state + "/models"));
+        QVERIFY(write(state + "/models/a.json", q("{'recipe': {'artifacts': [{'weights': 'model.safetensors'},"
+                                                  " {'lora': 'loras/turbo.safetensors'}, {'lora': 'turbo.safetensors'}]}}")));
+        QVERIFY(write(state + "/models/b.json", q("{'recipe': {'artifacts': [{'lora': 'nested/edit.safetensors'}]}}")));
         // The change goes to the model that edits, and so does its polling and cancelling.
         generator.generate("make it night", 1024, 1024, 0, -1, QStringList{QUrl::fromLocalFile(dir.filePath("base.png")).toString()}, false);
         QTRY_VERIFY(!editor.requests.isEmpty() && editor.requests.first().first == "POST /sdcpp/v1/img_gen");
         QVERIFY(editor.requests.first().second.contains("ref_images"));
+        QCOMPARE(editor.requests.first().second.value("lora").toArray(), jsonArray(q("[{'path': 'edit.safetensors', 'multiplier': 1.0}]")));
         QTRY_VERIFY(std::any_of(editor.requests.begin(), editor.requests.end(), [](const auto &r) { return r.first == "GET /sdcpp/v1/jobs/edit1"; }));
         generator.cancel();
         QTRY_VERIFY(cancelled);
         QTRY_VERIFY(!generator.busy());
         // The next new image goes back to the chosen model; only it is asked for settings.
         generator.generate("a calm lake", 1024, 1024);
-        QTRY_VERIFY(std::any_of(chosen.requests.begin(), chosen.requests.end(), [](const auto &r) { return r.first == "POST /sdcpp/v1/img_gen"; }));
         QTRY_VERIFY(!generator.busy());
+        const auto post = std::find_if(chosen.requests.cbegin(), chosen.requests.cend(), [](const auto &r) { return r.first == "POST /sdcpp/v1/img_gen"; });
+        QVERIFY(post != chosen.requests.cend());
+        QCOMPARE(post->second.value("lora").toArray(), jsonArray(q("[{'path': 'turbo.safetensors', 'multiplier': 1.0}]")));
         QVERIFY(std::none_of(editor.requests.begin(), editor.requests.end(), [](const auto &r) { return r.first.contains("capabilities"); }));
         QCOMPARE(std::count_if(editor.requests.begin(), editor.requests.end(), [](const auto &r) { return r.first == "POST /sdcpp/v1/img_gen"; }), 1);
-    }
-
-    void generatorSendsRecipeLorasFromTheManifest() {
-        QSettings().remove("model");
-        const auto restore = qScopeGuard([] { QSettings().remove("model"); });
-        QTemporaryDir dir;
-        FakeServer chosen, editor;
-        chosen.answer = [](const QString &method, const QString &path) -> QPair<int, QByteArray> {
-            if (path == "/sdcpp/v1/capabilities")
-                return {200, "{}"};
-            if (method == "POST" && path == "/sdcpp/v1/img_gen")
-                return {202, q("{'id': 'gen1'}")};
-            if (path == "/sdcpp/v1/jobs/gen1")
-                return {200, q("{'status': 'cancelled'}")};
-            return {404, "{}"};
-        };
-        editor.answer = [](const QString &method, const QString &path) -> QPair<int, QByteArray> {
-            if (method == "POST" && path == "/sdcpp/v1/img_gen")
-                return {202, q("{'id': 'edit1'}")};
-            if (path == "/sdcpp/v1/jobs/edit1")
-                return {200, q("{'status': 'cancelled'}")};
-            return {404, "{}"};
-        };
-        const auto posts = [](const FakeServer &server) {
-            QList<QJsonObject> bodies;
-            for (const auto &r : server.requests)
-                if (r.first == "POST /sdcpp/v1/img_gen")
-                    bodies << r.second;
-            return bodies;
-        };
-
-        const QString state = dir.path() + "/state";
-        QDir().mkpath(state);
-        write(state + "/status.json", QJsonDocument(QJsonObject{{"models", QJsonObject{
-            {"main-image", QJsonObject{{"kind", "image"}, {"name", "A Main"}, {"unit", "active"}, {"endpoint", chosen.origin() + "/v1"}}},
-            {"edit-image", QJsonObject{{"kind", "image"}, {"name", "B Edit"}, {"unit", "active"}, {"edit", true}, {"endpoint", editor.origin() + "/v1"}}}}}}).toJson());
-        write(state + "/list.json", "[]");
-        write(state + "/key", "secret\n");
-        write(dir.filePath("base.png"), png(64));
-
-        Models models(state, state + "/key", "/bin/true");
-        QCOMPARE(models.modelId(), QString("main-image"));
-        Generator generator(&models, dir.path() + "/out");
-
-        // Without a manifest, no lora field is sent.
-        QVERIFY(models.lorasFor(false).isEmpty());
-        generator.generate("a lake", 1024, 1024);
-        QTRY_COMPARE(posts(chosen).size(), 1);
-        QTRY_VERIFY(!generator.busy());
-        QVERIFY(!posts(chosen).last().contains("lora"));
-
-        // With a manifest that has no lora artifact, lora is still omitted.
-        QDir().mkpath(state + "/models");
-        write(state + "/models/main-image.json", q("{'recipe': {'artifacts': [{'weights': 'model.safetensors'}]}}"));
-        QVERIFY(models.lorasFor(false).isEmpty());
-        generator.generate("a forest", 1024, 1024);
-        QTRY_COMPARE(posts(chosen).size(), 2);
-        QTRY_VERIFY(!generator.busy());
-        QVERIFY(!posts(chosen).last().contains("lora"));
-
-        // A directory role does not identify a LoRA file to request.
-        write(state + "/models/main-image.json", q("{'recipe': {'artifacts': [{'lora': '.', 'dest': 'adapters'}]}}"));
-        QVERIFY(models.lorasFor(false).isEmpty());
-
-        // A recipe LoRA (including nested paths) is sent by filename with multiplier 1.0, deduplicated.
-        write(state + "/models/main-image.json",
-              q("{'recipe': {'artifacts': [{'weights': 'model.safetensors'}, {'lora': 'loras/turbo.safetensors'}, {'lora': 'turbo.safetensors'}]}}"));
-        const QJsonArray expectedMain{QJsonObject{{"path", "turbo.safetensors"}, {"multiplier", 1.0}}};
-        QCOMPARE(models.lorasFor(false), expectedMain);
-        generator.generate("a mountain", 1024, 1024);
-        QTRY_COMPARE(posts(chosen).size(), 3);
-        QTRY_VERIFY(!generator.busy());
-        QCOMPARE(posts(chosen).last().value("lora").toArray(), expectedMain);
-
-        // Edit-model routing reads the edit model's manifest and never queries edit capabilities.
-        write(state + "/models/edit-image.json",
-              q("{'recipe': {'artifacts': [{'lora': 'nested/edit-turbo.safetensors'}]}}"));
-        const QJsonArray expectedEdit{QJsonObject{{"path", "edit-turbo.safetensors"}, {"multiplier", 1.0}}};
-        QCOMPARE(models.lorasFor(true), expectedEdit);
-        generator.generate("add snow", 1024, 1024, 0, -1, QStringList{QUrl::fromLocalFile(dir.filePath("base.png")).toString()}, false);
-        QTRY_COMPARE(posts(editor).size(), 1);
-        QTRY_VERIFY(!generator.busy());
-        QCOMPARE(posts(editor).last().value("lora").toArray(), expectedEdit);
-        QVERIFY(std::none_of(editor.requests.begin(), editor.requests.end(), [](const auto &r) { return r.first.contains("capabilities"); }));
-
-        // Paired remote model IDs (host/recipe) safely return no local LoRAs.
-        const QString remoteState = dir.path() + "/remote-state";
-        QDir().mkpath(remoteState + "/models/spark");
-        write(remoteState + "/status.json", "{}");
-        write(remoteState + "/list.json", "[]");
-        write(remoteState + "/key", "secret\n");
-        write(remoteState + "/network.json", QJsonDocument(QJsonObject{{"models", QJsonObject{
-            {"spark/klein", QJsonObject{{"kind", "image"}, {"edit", true}, {"name", "Klein"}, {"unit", "active"},
-                                        {"host", "spark"}, {"recipe", "klein"}, {"paired", true}, {"offline", ""},
-                                        {"endpoint", "https://spark.tail.ts.net/local-ai/klein/v1"}}}}}}).toJson());
-        write(remoteState + "/models/spark/klein.json", q("{'recipe': {'artifacts': [{'lora': 'turbo.safetensors'}]}}"));
-        QSettings().remove("model");
-        Models remoteModels(remoteState, remoteState + "/key", "/bin/true");
-        QCOMPARE(remoteModels.modelId(), QString("spark/klein"));
-        QVERIFY(remoteModels.canEdit());
-        QVERIFY(remoteModels.lorasFor(false).isEmpty());
-        QVERIFY(remoteModels.lorasFor(true).isEmpty());
     }
 
     void generatorAnimatesAPictureIntoAClipWithItsPoster() {
