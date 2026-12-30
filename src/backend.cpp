@@ -1,5 +1,6 @@
 #include "backend.h"
 
+#include <QBuffer>
 #include <QClipboard>
 #include <QFile>
 #include <QGuiApplication>
@@ -13,6 +14,7 @@
 #include <QStandardPaths>
 #include <QUrl>
 #include <cmath>
+#include <memory>
 #include <utility>
 
 #include "portalfilepicker.h"
@@ -90,16 +92,29 @@ void Backend::copy(const QString &url) {
     QFile file(QUrl(url).toLocalFile());
     if (!file.open(QIODevice::ReadOnly))
         return;
-    auto *data = new QMimeData;
+    auto data = std::make_unique<QMimeData>();
     // A clip or a song goes on as a file, which chats and file managers
     // take; an image as its picture.
     if (const bool song = file.fileName().endsWith(".mp3"); song || file.fileName().endsWith(".webm")) {
         data->setUrls({QUrl::fromLocalFile(file.fileName())});
         data->setData(song ? "audio/mpeg" : "video/webm", file.readAll());
     } else {
-        data->setData("image/png", file.readAll());
+        // Keep embedded prompts by copying existing PNGs byte for byte.
+        QByteArray png;
+        if (file.peek(8) == "\x89PNG\r\n\x1a\n") {
+            png = file.readAll();
+            if (file.error() != QFileDevice::NoError)
+                return;
+        } else {
+            QImageReader reader(&file);
+            reader.setAutoTransform(true);
+            QBuffer buffer(&png);
+            if (!buffer.open(QIODevice::WriteOnly) || !reader.read().save(&buffer, "PNG"))
+                return;
+        }
+        data->setData("image/png", png);
     }
-    QGuiApplication::clipboard()->setMimeData(data);
+    QGuiApplication::clipboard()->setMimeData(data.release());
 }
 
 void Backend::saveAs(const QString &url) {
